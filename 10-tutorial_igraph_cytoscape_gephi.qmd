@@ -1,0 +1,787 @@
+
+# De igraph a Cytoscape y GephiIntroducción {sec-visualizadores}
+
+igraph es excelente para **analizar** redes desde R, pero para **explorarlas y producir figuras** muchas veces conviene pasarlas a programas especializados:
+
+- **Gephi** (<https://gephi.org>): exploración visual interactiva, layouts muy buenos para redes medianas y grandes (ForceAtlas2, OpenOrd), estadísticas integradas y una pestaña *Preview* pensada para figuras de publicación.
+- **Cytoscape** (<https://cytoscape.org>): el estándar en biología de sistemas. Estilos visuales basados en atributos, cientos de *apps* (clusterMaker2, stringApp, CytoHubba, MCODE…) y, sobre todo, **automatización completa desde R** con el paquete **RCy3**.
+
+Hay dos maneras de llevar una red de igraph a estos programas:
+
+| Ruta | Gephi | Cytoscape | Ventajas | Desventajas |
+|------|-------|-----------|----------|-------------|
+| **Archivo** (GraphML, GEXF, GML, CSV, SIF) | ✔ | ✔ | Simple, reproducible, no requiere el programa abierto; el archivo se comparte | Los estilos se aplican a mano en el programa |
+| **Conexión en vivo** (RCy3, API REST) | — | ✔ | Todo el flujo (red, estilo, layout, exportación de imagen) es un script | Cytoscape debe estar abierto en la misma máquina |
+
+::: callout-note
+## ¿Y Gephi en vivo?
+Gephi no tiene un puente con R mantenido equivalente a RCy3. La ruta práctica es el archivo **GEXF** (formato nativo de Gephi) escrito con **rgexf**, que sí conserva colores, tamaños y posiciones calculados en R.
+:::
+
+Este tutorial está organizado así:
+
+1. Preparar el objeto igraph para exportar (tipos de atributos, nombres, pesos negativos).
+2. Formatos de archivo: qué conserva cada uno.
+3. **Gephi**: GraphML, GEXF con estilos y posiciones, CSV, y el regreso a R.
+4. **Cytoscape**: archivos y automatización con RCy3 (estilos, layouts, exportación de imágenes y regreso a R).
+5. Problemas frecuentes.
+
+## Paquetes {#sec-paquetes}
+
+```{r}
+#| label: instalar
+#| eval: false
+install.packages(c("igraph", "igraphdata", "dplyr", "readr", "rgexf"))
+
+# RCy3 está en Bioconductor
+if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
+BiocManager::install("RCy3")
+```
+
+```{r}
+#| label: cargar-paquetes
+library(igraph)
+library(igraphdata)
+library(dplyr)
+library(readr)
+library(rgexf)    # escribir/leer GEXF (Gephi)
+```
+
+Todos los archivos se escriben en una carpeta del proyecto para que puedas abrirlos después en Gephi o Cytoscape:
+
+```{r}
+#| label: carpeta-salida
+dir_salida <- "exportaciones_redes"
+dir.create(dir_salida, showWarnings = FALSE)
+ruta <- function(archivo) file.path(dir_salida, archivo)
+```
+
+¿Está Cytoscape abierto? Las secciones de RCy3 se evalúan **sólo** si RCy3 está instalado y Cytoscape responde; si no, el documento se renderiza igual y esos bloques se muestran sin ejecutarse.
+
+```{r}
+#| label: detectar-cytoscape
+usar_cytoscape <- requireNamespace("RCy3", quietly = TRUE) &&
+  isTRUE(tryCatch({ RCy3::cytoscapePing(); TRUE }, error = function(e) FALSE))
+usar_cytoscape
+```
+
+# Las redes de ejemplo {#sec-datos}
+
+## Club de karate (igraphdata)
+
+```{r}
+#| label: karate
+data("karate", package = "igraphdata")
+karate <- upgrade_graph(karate)
+vertex_attr_names(karate)
+edge_attr_names(karate)
+```
+
+## Red de coocurrencia de microbioma simulada
+
+Las mismas funciones de los tutoriales de visNetwork y networkD3: 40 taxones, 80 muestras, cuatro módulos latentes con asociaciones positivas y negativas.
+
+::: callout-warning
+## Sobre el método de inferencia
+Spearman sobre CLR con FDR es sólo un ejemplo didáctico. En datos reales de microbioma conviene SparCC, SPIEC-EASI o las opciones de NetCoMi. La exportación no depende de cómo se infirió la red.
+:::
+
+```{r}
+#| label: simular
+simular_microbioma <- function(n_taxa = 40, n_muestras = 80, n_modulos = 4,
+                               prop_negativos = 0.25, semilla = 2026) {
+  set.seed(semilla)
+  phyla <- c("Bacillota", "Bacteroidota", "Pseudomonadota",
+             "Actinomycetota", "Verrucomicrobiota")
+  modulo <- rep_len(seq_len(n_modulos), n_taxa)
+  b  <- runif(n_taxa, 0.8, 1.6) * ifelse(runif(n_taxa) < prop_negativos, -1, 1)
+  mu <- rnorm(n_taxa, mean = 3, sd = 1.2)
+  Z  <- matrix(rnorm(n_muestras * n_modulos), n_muestras, n_modulos)
+  log_lambda <- sapply(seq_len(n_taxa), function(i)
+    mu[i] + b[i] * Z[, modulo[i]] + rnorm(n_muestras, sd = 0.5))
+  conteos <- matrix(rpois(length(log_lambda), exp(log_lambda)), n_muestras, n_taxa)
+  colnames(conteos) <- sprintf("ASV_%02d", seq_len(n_taxa))
+  rownames(conteos) <- sprintf("M%02d", seq_len(n_muestras))
+  taxa <- data.frame(id = colnames(conteos),
+                     phylum = sample(phyla, n_taxa, replace = TRUE,
+                                     prob = c(0.40, 0.30, 0.15, 0.10, 0.05)),
+                     modulo_real = modulo)
+  list(conteos = conteos, taxa = taxa)
+}
+
+clr <- function(conteos) t(apply(log(conteos + 0.5), 1, function(x) x - mean(x)))
+
+red_desde_correlacion <- function(conteos, umbral_rho = 0.5, alfa = 0.01) {
+  R <- cor(clr(conteos), method = "spearman")
+  n <- nrow(conteos)
+  sup <- which(upper.tri(R), arr.ind = TRUE)
+  rho <- R[sup]
+  t_stat <- rho * sqrt((n - 2) / pmax(1 - rho^2, 1e-12))
+  p <- 2 * pt(-abs(t_stat), df = n - 2)
+  data.frame(from = colnames(R)[sup[, 1]], to = colnames(R)[sup[, 2]],
+             rho = rho, p = p, q = p.adjust(p, method = "BH")) %>%
+    filter(abs(rho) >= umbral_rho, q <= alfa)
+}
+```
+
+Construimos el objeto igraph con **todos los atributos que queremos llevar** a Gephi/Cytoscape: metadatos (phylum), resultados del análisis (módulo, centralidades) y atributos de arista (ρ, q, signo).
+
+```{r}
+#| label: construir-g-mb
+sim <- simular_microbioma()
+edges_mb <- red_desde_correlacion(sim$conteos)
+rel <- sim$conteos / rowSums(sim$conteos)
+
+g_mb <- graph_from_data_frame(edges_mb, directed = FALSE, vertices = sim$taxa)
+
+# Atributos de arista derivados del signo
+E(g_mb)$signo  <- ifelse(E(g_mb)$rho > 0, "positiva", "negativa")
+E(g_mb)$fuerza <- abs(E(g_mb)$rho)
+
+# Módulos con la subred positiva (Louvain no admite pesos negativos)
+g_pos <- delete_edges(g_mb, E(g_mb)[rho <= 0])
+set.seed(1)
+V(g_mb)$modulo    <- as.integer(membership(cluster_louvain(g_pos, weights = E(g_pos)$rho)))
+V(g_mb)$abund_pct <- 100 * colMeans(rel)[V(g_mb)$name]
+V(g_mb)$grado     <- degree(g_mb)
+V(g_mb)$intermed  <- betweenness(g_mb, weights = 1 / E(g_mb)$fuerza, normalized = TRUE)
+
+g_mb
+```
+
+# Preparar el grafo para exportar {#sec-preparar}
+
+Casi todos los problemas al abrir una red de R en Gephi o Cytoscape vienen de **cuatro fuentes**:
+
+1. **Identificadores**. Gephi espera `Id` y `Label`; Cytoscape usa la columna `name` como clave. Si el grafo no tiene `V(g)$name`, los nodos llegan como `n0, n1, …` o como números sin significado.
+2. **Tipos de atributos**. Los formatos de archivo sólo entienden números, texto y lógicos. Los factores, fechas o listas se pierden, se convierten a códigos enteros o hacen fallar la escritura.
+3. **Nombres de atributos**. GML no admite guiones bajos ni acentos en las claves (igraph las altera al escribir); algunos programas tienen problemas con espacios. GraphML y GEXF son más tolerantes, pero nombres simples evitan sorpresas.
+4. **Pesos negativos**. Las redes de coocurrencia tienen correlaciones negativas. Los layouts de fuerzas de Gephi y Cytoscape interpretan el peso como **atracción**: un peso negativo produce resultados absurdos o errores. La solución estándar es exportar `weight = |ρ|` y guardar el signo como atributo aparte.
+
+La siguiente función resuelve todo esto en un paso:
+
+```{r}
+#| label: preparar-exportacion
+#' Prepara un objeto igraph para exportar a Gephi/Cytoscape.
+#'
+#' Decisiones de diseño:
+#' * name/label: garantiza identificadores legibles (Gephi usa `label`,
+#'   Cytoscape usa `name`).
+#' * Tipos: factor/fecha → texto; listas se eliminan (no tienen representación
+#'   en los formatos de archivo).
+#' * Pesos: si `peso` tiene negativos, `weight` = |peso| y se agrega `signo`,
+#'   porque los layouts de fuerzas interpretan el peso como atracción.
+#' * ascii = TRUE translitera los NOMBRES de atributos (no los valores) para
+#'   formatos estrictos como GML.
+#'
+#' @param g objeto igraph.
+#' @param peso nombre del atributo de arista que se usará como `weight` (o NULL).
+#' @param ascii transliterar nombres de atributos a ASCII sin espacios.
+#' @return igraph modificado.
+preparar_exportacion <- function(g, peso = NULL, ascii = FALSE) {
+  # 1) Identificadores
+  if (is.null(V(g)$name)) V(g)$name <- as.character(seq_len(vcount(g)))
+  V(g)$name  <- as.character(V(g)$name)
+  if (anyDuplicated(V(g)$name)) stop("Hay nombres de vértice duplicados.")
+  V(g)$label <- V(g)$name
+
+  # 2) Tipos de atributos
+  limpiar <- function(x, nombre) {
+    if (is.factor(x) || inherits(x, c("Date", "POSIXt"))) return(as.character(x))
+    if (is.list(x)) { message("Se elimina el atributo lista: ", nombre); return(NULL) }
+    x
+  }
+  for (a in vertex_attr_names(g)) {
+    v <- limpiar(vertex_attr(g, a), a)
+    g <- if (is.null(v)) delete_vertex_attr(g, a) else set_vertex_attr(g, a, value = v)
+  }
+  for (a in edge_attr_names(g)) {
+    v <- limpiar(edge_attr(g, a), a)
+    g <- if (is.null(v)) delete_edge_attr(g, a) else set_edge_attr(g, a, value = v)
+  }
+
+  # 3) Pesos
+  if (!is.null(peso)) {
+    w <- edge_attr(g, peso)
+    if (any(w < 0, na.rm = TRUE)) {
+      E(g)$signo_peso <- ifelse(w < 0, "negativo", "positivo")
+      w <- abs(w)
+    }
+    E(g)$weight <- w
+  }
+
+  # 4) Nombres de atributos
+  if (ascii) {
+    sanear <- function(n) gsub("[^A-Za-z0-9]", "", iconv(n, to = "ASCII//TRANSLIT"))
+    for (a in vertex_attr_names(g)) {
+      nuevo <- sanear(a)
+      if (nuevo != a) {
+        g <- set_vertex_attr(g, nuevo, value = vertex_attr(g, a))
+        g <- delete_vertex_attr(g, a)
+      }
+    }
+    for (a in edge_attr_names(g)) {
+      nuevo <- sanear(a)
+      if (nuevo != a) {
+        g <- set_edge_attr(g, nuevo, value = edge_attr(g, a))
+        g <- delete_edge_attr(g, a)
+      }
+    }
+  }
+
+  # Diagnóstico útil para el usuario
+  if (any(which_multiple(g))) message("Aviso: hay aristas múltiples (Gephi puede sumarlas al importar).")
+  if (any(which_loop(g)))     message("Aviso: hay autolazos.")
+  g
+}
+
+g_mb_exp <- preparar_exportacion(g_mb, peso = "rho")
+summary(E(g_mb_exp)$weight)
+table(E(g_mb_exp)$signo_peso)
+```
+
+::: callout-important
+## Afinidad, no distancia
+En Gephi (ForceAtlas2, Modularity) y en los layouts *edge-weighted* de Cytoscape, un `weight` mayor significa **más unidos**. Es la misma convención de `strength()` y `cluster_louvain()` en igraph, pero la **opuesta** a `betweenness()`/`shortest_paths()`. Si en Gephi calculas *Betweenness* o *Closeness*, Gephi **no usa los pesos** (en sus versiones actuales esas métricas son no ponderadas), así que no esperes que coincidan con las de igraph ponderadas.
+:::
+
+## Agregar estilo y posiciones calculados en R
+
+A veces quieres que Gephi o Cytoscape **reciban ya** los colores, tamaños y coordenadas que definiste en R (p. ej., para que una figura coincida con otra del artículo). Los guardamos como atributos:
+
+```{r}
+#| label: estilo-en-r
+paleta_phylum <- c(Bacteroidota      = "#4C72B0",
+                   Bacillota         = "#DD8452",
+                   Pseudomonadota    = "#C44E52",
+                   Actinomycetota    = "#55A868",
+                   Verrucomicrobiota = "#8172B3")
+
+V(g_mb_exp)$color_hex <- unname(paleta_phylum[V(g_mb_exp)$phylum])
+E(g_mb_exp)$color_hex <- ifelse(E(g_mb_exp)$rho > 0, "#2E7D32", "#C62828")
+# Tamaño: área ∝ abundancia (raíz cuadrada), en un rango legible
+V(g_mb_exp)$tam <- 10 + 40 * sqrt(V(g_mb_exp)$abund_pct / max(V(g_mb_exp)$abund_pct))
+
+# Layout calculado en R con la subred positiva (agrupa los módulos)
+set.seed(5)
+coords <- layout_with_fr(g_pos, weights = E(g_pos)$rho)
+V(g_mb_exp)$x <- coords[, 1] * 100   # escalamos a "píxeles"
+V(g_mb_exp)$y <- coords[, 2] * 100
+
+plot(g_mb_exp, layout = coords, vertex.color = V(g_mb_exp)$color_hex,
+     vertex.size = V(g_mb_exp)$tam / 5, vertex.label = NA,
+     edge.color = E(g_mb_exp)$color_hex, edge.width = 2 * E(g_mb_exp)$fuerza,
+     main = "Vista previa en R (la misma red que exportaremos)")
+```
+
+`layout_with_fr()` sobre `g_pos` da las coordenadas en el mismo orden de vértices que `g_mb_exp`, porque `delete_edges()` conserva todos los vértices en su orden original.
+
+# Formatos de archivo: qué conserva cada uno {#sec-formatos}
+
+| Formato | Escritura desde R | Gephi | Cytoscape | Atributos | Estilo (color/tamaño/posición) | Notas |
+|---------|-------------------|:-----:|:---------:|-----------|-------------------------------|-------|
+| **GraphML** (`.graphml`) | `igraph::write_graph(format = "graphml")` | ✔ | ✔ | Todos, con tipo | Sólo como atributos normales | La mejor opción general |
+| **GEXF** (`.gexf`) | `rgexf::write.gexf()` | ✔ nativo | ✘ (no lo lee sin apps) | Todos, con tipo | ✔ (`viz:color`, `viz:size`, `viz:position`) | La mejor opción para Gephi |
+| **GML** (`.gml`) | `igraph::write_graph(format = "gml")` | ✔ | ✔ | Numéricos y texto; claves sin `_` | Sólo como atributos | Formato antiguo; nombres de atributos restringidos |
+| **CSV** (2 tablas) | `readr::write_csv()` | ✔ (*Import Spreadsheet*) | ✔ (*Import Network/Table from File*) | Todos (se elige el tipo al importar) | Sólo como columnas | Legible, editable en Excel, universal |
+| **SIF** (`.sif`) | Función propia | ✘ | ✔ | Ninguno (sólo tipo de interacción) | ✘ | Útil para listas de interacciones simples |
+| **CX / sesión `.cys`** | RCy3 | ✘ | ✔ | Todos | ✔ | Ruta en vivo; ver @sec-rcy3 |
+
+# Gephi {#sec-gephi}
+
+## Opción 1: GraphML
+
+```{r}
+#| label: gephi-graphml
+write_graph(g_mb_exp, ruta("microbioma.graphml"), format = "graphml")
+write_graph(preparar_exportacion(karate, peso = "weight"),
+            ruta("karate.graphml"), format = "graphml")
+list.files(dir_salida)
+```
+
+Un vistazo al encabezado del archivo muestra cómo se declararon los atributos y sus tipos:
+
+```{r}
+#| label: ver-graphml
+cat(head(readLines(ruta("microbioma.graphml")), 25), sep = "\n")
+```
+
+### En Gephi
+
+1. **File → Open…** y elige `microbioma.graphml`.
+2. En el **reporte de importación**: verifica número de nodos y aristas, elige *Graph type* = **Undirected** y revisa la estrategia de fusión de aristas (*Edges merge strategy*). Como nuestra red no tiene aristas múltiples, no importa; si las tuviera, Gephi las sumaría por defecto.
+3. En **Data Laboratory** comprueba las columnas: `Id` (Gephi usa el identificador interno del GraphML, `n0`, `n1`…), `Label` (toma nuestro atributo `label`) y todas las demás (`phylum`, `modulo`, `abund_pct`, `rho`, `weight`, `signo`…).
+4. **Color por phylum**: panel *Appearance* → *Nodes* → ícono de paleta → *Partition* → `phylum` → *Apply*. Para el signo de las aristas: *Edges* → *Partition* → `signo`.
+5. **Tamaño por abundancia**: *Appearance* → *Nodes* → ícono de tamaño → *Ranking* → `abund_pct`, min 10 y max 50 → *Apply*.
+6. **Layout**: panel *Layout* → **ForceAtlas 2**. Ajustes recomendados para redes de coocurrencia: *Edge Weight Influence* = 1 (usa `weight` = |ρ|), *Prevent Overlap* activado, *LinLog mode* activado (separa mejor las comunidades), *Scaling* entre 2 y 10. *Run* y luego *Stop* cuando se estabilice.
+7. **Estadísticas**: panel *Statistics* → *Modularity* (con *Use weights*), *Average Degree*, *Network Diameter* (betweenness y closeness, no ponderadas). Cada estadística agrega columnas en *Data Laboratory*.
+8. **Figura**: pestaña *Preview* → *Show Labels* → *Refresh* → *Export: SVG/PDF/PNG*.
+
+::: callout-tip
+## Colores desde R en GraphML
+Gephi no interpreta `color_hex` como color al importar GraphML: llega como un atributo de texto más. Si quieres que el color definido en R aparezca directamente, usa **GEXF** (siguiente sección). Con GraphML, define el color en Gephi con *Partition* (lo que suele ser más rápido de todas formas).
+:::
+
+## Opción 2: GEXF con colores, tamaños y posiciones
+
+GEXF es el formato nativo de Gephi y tiene un espacio de nombres `viz` para el estilo. Con **rgexf** podemos escribir nodos, aristas, atributos **y** su apariencia. Esta función toma un igraph preparado y lo convierte:
+
+```{r}
+#| label: funcion-gexf
+#' igraph → archivo GEXF con atributos y estilo visual para Gephi.
+#'
+#' @param g igraph preparado con preparar_exportacion().
+#' @param archivo ruta de salida .gexf.
+#' @param color_nodo,color_arista nombres de atributos con colores (hex o nombres de R).
+#' @param tam_nodo nombre del atributo con el tamaño del nodo.
+#' @param coords matriz n x 2 con posiciones (o NULL para que Gephi las calcule).
+#' @param excluir atributos que no se escriben como columnas (ya van como estilo).
+igraph_a_gexf <- function(g, archivo, color_nodo = NULL, color_arista = NULL,
+                          tam_nodo = NULL, coords = NULL,
+                          excluir = c("name", "label", "x", "y")) {
+  nombres <- V(g)$name
+  nodos   <- data.frame(id = seq_along(nombres), label = V(g)$label)
+  el      <- as_edgelist(g, names = FALSE)                 # índices 1..n
+  aristas <- data.frame(source = el[, 1], target = el[, 2])
+
+  # Atributos como columnas
+  va <- setdiff(vertex_attr_names(g), c(excluir, color_nodo, tam_nodo))
+  ea <- setdiff(edge_attr_names(g), c("weight", color_arista))
+  atr_nodos   <- if (length(va)) as.data.frame(vertex_attr(g)[va]) else NULL
+  atr_aristas <- if (length(ea)) as.data.frame(edge_attr(g)[ea])   else NULL
+
+  # col2rgb acepta hex y nombres de colores de R; GEXF espera r, g, b (0-255) y a (0-1)
+  a_rgba <- function(col) data.frame(t(col2rgb(col)), a = 1)
+
+  viz_nodos <- list()
+  if (!is.null(color_nodo)) viz_nodos$color    <- a_rgba(vertex_attr(g, color_nodo))
+  if (!is.null(tam_nodo))   viz_nodos$size     <- vertex_attr(g, tam_nodo)
+  if (!is.null(coords))     viz_nodos$position <- cbind(x = coords[, 1], y = coords[, 2], z = 0)
+
+  viz_aristas <- list()
+  if (!is.null(color_arista)) viz_aristas$color <- a_rgba(edge_attr(g, color_arista))
+
+  write.gexf(
+    nodes = nodos, edges = aristas,
+    edgesWeight = E(g)$weight,
+    nodesAtt = atr_nodos, edgesAtt = atr_aristas,
+    nodesVizAtt = if (length(viz_nodos)) viz_nodos else NULL,
+    edgesVizAtt = if (length(viz_aristas)) viz_aristas else NULL,
+    defaultedgetype = if (is_directed(g)) "directed" else "undirected",
+    output = archivo
+  )
+  invisible(archivo)
+}
+```
+
+```{r}
+#| label: escribir-gexf
+igraph_a_gexf(g_mb_exp, ruta("microbioma.gexf"),
+              color_nodo = "color_hex", color_arista = "color_hex",
+              tam_nodo = "tam",
+              coords = cbind(V(g_mb_exp)$x, V(g_mb_exp)$y))
+cat(head(readLines(ruta("microbioma.gexf")), 30), sep = "\n")
+```
+
+Al abrir `microbioma.gexf` en Gephi (**File → Open**), la red aparece **ya coloreada, con tamaños y en las posiciones de R**. Desde ahí puedes refinar con ForceAtlas2 (que parte de esas posiciones) o ir directo a *Preview*.
+
+::: callout-note
+## `igraph.to.gexf()`
+rgexf también ofrece `igraph.to.gexf(g)`, que convierte en un solo paso. Es cómodo, pero da menos control sobre qué atributos se vuelven estilo y cuáles columnas; por eso preferimos la función explícita.
+:::
+
+## Opción 3: tablas CSV (*Import Spreadsheet*)
+
+La más transparente: dos tablas que cualquiera puede abrir y editar. Gephi reconoce estas columnas por su nombre:
+
+- **Nodos**: `Id` (obligatoria), `Label`, y cualquier otra columna como atributo.
+- **Aristas**: `Source`, `Target` (con los `Id` de los nodos), `Type` (`Undirected`/`Directed`), `Weight`, y otras columnas.
+
+```{r}
+#| label: gephi-csv
+#' igraph → dos CSV con las columnas que Gephi reconoce.
+igraph_a_csv_gephi <- function(g, prefijo) {
+  nodos <- igraph::as_data_frame(g, what = "vertices") %>%
+    rename(Id = name, Label = label) %>%
+    relocate(Id, Label)
+  aristas <- igraph::as_data_frame(g, what = "edges") %>%
+    rename(Source = from, Target = to) %>%
+    mutate(Type = if (is_directed(g)) "Directed" else "Undirected") %>%
+    relocate(Source, Target, Type)
+  if ("weight" %in% names(aristas)) aristas <- rename(aristas, Weight = weight)
+  write_csv(nodos,   paste0(prefijo, "_nodos.csv"))
+  write_csv(aristas, paste0(prefijo, "_aristas.csv"))
+  invisible(list(nodos = nodos, aristas = aristas))
+}
+
+csv_g <- igraph_a_csv_gephi(g_mb_exp, ruta("microbioma_gephi"))
+head(csv_g$nodos, 3)
+head(csv_g$aristas, 3)
+```
+
+**En Gephi**: *File → Import Spreadsheet…* → primero `microbioma_gephi_nodos.csv` (*Import as: Nodes table*), revisa los tipos de cada columna (`abund_pct` como *Double*, `modulo` como *Integer*…) → *Finish* → en el reporte elige **Append to existing workspace** al importar después `microbioma_gephi_aristas.csv` (*Import as: Edges table*).
+
+::: callout-tip
+## Ventaja de usar el nombre como `Id`
+A diferencia de GraphML (`n0`, `n1`, …), con CSV el `Id` es el propio nombre del taxón. Esto facilita combinar después tablas que exportes de Gephi con tus datos de R.
+:::
+
+## Del regreso: de Gephi a R
+
+Un flujo frecuente: calcular modularidad o un layout en Gephi y traerlos de vuelta para compararlos o graficarlos en R. En Gephi: *File → Export → Graph file…* → **GraphML** (o GEXF). Gephi incluye las columnas nuevas (`modularity_class`, `betweenesscentrality`…) y las posiciones `x`, `y`.
+
+```{r}
+#| label: regreso-desde-gephi
+#| eval: false
+g_gephi <- read_graph(ruta("microbioma_desde_gephi.graphml"), format = "graphml")
+vertex_attr_names(g_gephi)
+
+# Gephi exporta el texto del nodo como 'label'; lo usamos para alinear con R
+mod_gephi <- setNames(V(g_gephi)$modularity_class, V(g_gephi)$label)
+compare(V(g_mb)$modulo, mod_gephi[V(g_mb)$name], method = "nmi")
+
+# Reusar las posiciones de Gephi en un plot de R
+xy <- cbind(V(g_gephi)$x, V(g_gephi)$y)[match(V(g_mb)$name, V(g_gephi)$label), ]
+plot(g_mb, layout = xy, vertex.label = NA)
+```
+
+Para GEXF: `rgexf::read.gexf()` seguido de `rgexf::gexf.to.igraph()`.
+
+Comprobación de ida y vuelta sin salir de R (lo que escribimos se lee igual):
+
+```{r}
+#| label: ida-vuelta
+g_rt <- read_graph(ruta("microbioma.graphml"), format = "graphml")
+c(nodos  = vcount(g_rt) == vcount(g_mb_exp),
+  aristas = ecount(g_rt) == ecount(g_mb_exp),
+  nombres = identical(V(g_rt)$name, V(g_mb_exp)$name),
+  rho     = isTRUE(all.equal(E(g_rt)$rho, E(g_mb_exp)$rho)))
+```
+
+# Cytoscape {#sec-cytoscape}
+
+## Ruta por archivos
+
+### GraphML
+
+Cytoscape abre GraphML con **File → Import → Network from File…**. Los atributos llegan a las tablas *Node Table* y *Edge Table*.
+
+::: callout-warning
+## Comprueba la columna `name`
+Según la versión de Cytoscape, el identificador del nodo (`name`/`shared name`) puede tomarse del `id` interno del GraphML (`n0`, `n1`, …) en lugar de nuestro atributo `name`. Si en la *Node Table* ves `n0, n1…`, usa la ruta CSV (siguiente) o RCy3, donde el nombre siempre es el del taxón. Para etiquetar los nodos en el primer caso, mapea *Label* a la columna `label` en el panel *Style*.
+:::
+
+### CSV: tabla de aristas + tabla de nodos
+
+Es la ruta por archivo más robusta para Cytoscape. La tabla de aristas define la red; la de nodos se une después por la clave `name`.
+
+```{r}
+#| label: cytoscape-csv
+#' igraph → CSV de aristas y de nodos para importar en Cytoscape.
+igraph_a_csv_cytoscape <- function(g, prefijo, interaccion = "coocurrencia") {
+  aristas <- igraph::as_data_frame(g, what = "edges") %>%
+    rename(source = from, target = to)
+  # El tipo de interacción es el signo si existe; si no, una etiqueta fija
+  aristas$interaction <- if ("signo" %in% names(aristas)) aristas$signo else interaccion
+  aristas <- relocate(aristas, source, target, interaction)
+  nodos <- igraph::as_data_frame(g, what = "vertices") %>% relocate(name)
+  write_csv(aristas, paste0(prefijo, "_aristas.csv"))
+  write_csv(nodos,   paste0(prefijo, "_nodos.csv"))
+  invisible(list(aristas = aristas, nodos = nodos))
+}
+
+csv_c <- igraph_a_csv_cytoscape(g_mb_exp, ruta("microbioma_cytoscape"))
+head(csv_c$aristas, 3)
+```
+
+**En Cytoscape**:
+
+1. *File → Import → Network from File…* → `microbioma_cytoscape_aristas.csv`. En el diálogo, marca `source` como **Source Node** (ícono verde), `target` como **Target Node** (ícono rojo) e `interaction` como **Interaction Type**; las demás columnas se importan como atributos de arista.
+2. *File → Import → Table from File…* → `microbioma_cytoscape_nodos.csv`, *Import Data as*: **Node Table Columns**, *Key Column for Network*: `shared name`, y la columna `name` del archivo como clave (ícono de llave).
+
+::: callout-note
+## Nodos aislados
+La importación desde la tabla de aristas **no crea los nodos aislados** (los que no aparecen en ninguna arista). Si te importan, RCy3 (`createNetworkFromDataFrames()` con tabla de nodos) sí los conserva.
+:::
+
+### SIF (Simple Interaction Format)
+
+Una línea por interacción: `nodoA <tab> tipo <tab> nodoB`. No lleva atributos, pero es el formato más simple que entiende Cytoscape.
+
+```{r}
+#| label: sif
+escribir_sif <- function(g, archivo, tipo = "pp") {
+  el <- as_edgelist(g)
+  t_int <- if ("signo" %in% edge_attr_names(g)) E(g)$signo else tipo
+  writeLines(paste(el[, 1], t_int, el[, 2], sep = "\t"), archivo)
+}
+escribir_sif(g_mb_exp, ruta("microbioma.sif"))
+head(readLines(ruta("microbioma.sif")))
+```
+
+## Ruta en vivo: RCy3 {#sec-rcy3}
+
+RCy3 se comunica con Cytoscape a través de su API REST (CyREST, incluida en Cytoscape ≥ 3.7). Todo lo que harías con el ratón se puede escribir como código: crear la red, aplicar un estilo, correr un layout, analizar y exportar la figura.
+
+::: callout-important
+## Requisitos
+1. Cytoscape ≥ 3.8 **abierto** en la misma computadora.
+2. RCy3 instalado desde Bioconductor.
+
+Los bloques siguientes sólo se ejecutan si `usar_cytoscape` es `TRUE` (@sec-paquetes).
+:::
+
+```{r}
+#| label: rcy3-conectar
+#| eval: !expr usar_cytoscape
+library(RCy3)
+cytoscapePing()          # "You are connected to Cytoscape!"
+cytoscapeVersionInfo()
+```
+
+### Crear la red desde igraph
+
+```{r}
+#| label: rcy3-desde-igraph
+#| eval: !expr usar_cytoscape
+suid_mb <- createNetworkFromIgraph(g_mb_exp,
+                                   title = "Coocurrencia simulada",
+                                   collection = "Microbioma LBCySC")
+getTableColumnNames("node")
+getTableColumnNames("edge")
+```
+
+### O desde data frames
+
+Útil cuando tus datos ya están en tablas (p. ej., la salida de NetCoMi). Los nodos necesitan `id`; las aristas `source`, `target` y opcionalmente `interaction`.
+
+```{r}
+#| label: rcy3-desde-df
+#| eval: !expr usar_cytoscape
+nodos_df <- igraph::as_data_frame(g_mb_exp, "vertices") %>%
+  rename(id = name) %>% relocate(id)
+aristas_df <- igraph::as_data_frame(g_mb_exp, "edges") %>%
+  rename(source = from, target = to) %>%
+  mutate(interaction = signo)
+
+createNetworkFromDataFrames(nodos_df, aristas_df,
+                            title = "Coocurrencia (data frames)",
+                            collection = "Microbioma LBCySC")
+```
+
+### Estilo visual con mapeos
+
+En Cytoscape, el estilo se define como **mapeos** de columnas a propiedades visuales: *discretos* (`"d"`, categoría → valor), *continuos* (`"c"`, rango numérico → rango visual) y *de paso* (`"p"`, el valor se usa tal cual, como la etiqueta).
+
+```{r}
+#| label: rcy3-estilo
+#| eval: !expr usar_cytoscape
+estilo <- "Coocurrencia_LBCySC"
+
+createVisualStyle(
+  estilo,
+  defaults = list(NODE_SHAPE = "ellipse",
+                  NODE_BORDER_WIDTH = 1,
+                  NODE_LABEL_FONT_SIZE = 12,
+                  EDGE_TRANSPARENCY = 180,
+                  NETWORK_BACKGROUND_PAINT = "#FFFFFF"),
+  mappings = list(mapVisualProperty("node label", "name", "p"))
+)
+
+# Color de nodo por phylum (discreto)
+setNodeColorMapping("phylum",
+                    table.column.values = names(paleta_phylum),
+                    colors = unname(paleta_phylum),
+                    mapping.type = "d", style.name = estilo)
+
+# Tamaño de nodo por abundancia (continuo)
+rango_ab <- range(V(g_mb_exp)$abund_pct)
+setNodeSizeMapping("abund_pct", table.column.values = rango_ab,
+                   sizes = c(20, 80), mapping.type = "c", style.name = estilo)
+
+# Aristas: color y estilo de línea por signo; grosor por |rho|
+setEdgeColorMapping("signo", table.column.values = c("positiva", "negativa"),
+                    colors = c("#2E7D32", "#C62828"),
+                    mapping.type = "d", style.name = estilo)
+setEdgeLineStyleMapping("signo", table.column.values = c("positiva", "negativa"),
+                        line.styles = c("SOLID", "EQUAL_DASH"),
+                        style.name = estilo)
+setEdgeLineWidthMapping("fuerza", table.column.values = range(E(g_mb_exp)$fuerza),
+                        widths = c(1, 6), mapping.type = "c", style.name = estilo)
+
+setVisualStyle(estilo, network = suid_mb)
+```
+
+::: callout-tip
+## Paletas de Cytoscape
+Si no quieres fijar colores a mano: `setNodeColorMapping("modulo", table.column.values = unique(V(g_mb_exp)$modulo), mapping.type = "d", colors = paletteColorBrewerSet2, style.name = estilo)`. Las paletas `paletteColorBrewer*` vienen en RCy3.
+:::
+
+### Layouts
+
+```{r}
+#| label: rcy3-layouts
+#| eval: !expr usar_cytoscape
+getLayoutNames()                                     # layouts disponibles
+getLayoutPropertyNames("force-directed")
+
+# Layout de fuerzas usando |rho| como atracción
+layoutNetwork("force-directed edgeAttribute=fuerza defaultSpringLength=60",
+              network = suid_mb)
+```
+
+Para **usar las posiciones calculadas en R**, se fijan como *bypass* de las propiedades `NODE_X_LOCATION` y `NODE_Y_LOCATION`. Ojo: en Cytoscape el eje *y* crece **hacia abajo**, así que invertimos el signo para que la figura no salga reflejada.
+
+```{r}
+#| label: rcy3-posiciones
+#| eval: !expr usar_cytoscape
+setNodePropertyBypass(V(g_mb_exp)$name, V(g_mb_exp)$x,
+                      visual.property = "NODE_X_LOCATION", network = suid_mb)
+setNodePropertyBypass(V(g_mb_exp)$name, -V(g_mb_exp)$y,
+                      visual.property = "NODE_Y_LOCATION", network = suid_mb)
+fitContent(network = suid_mb)
+```
+
+::: callout-note
+Un *bypass* tiene prioridad sobre el estilo y sobre cualquier layout posterior. Para liberar los nodos y volver a correr un layout: `clearNodePropertyBypass(V(g_mb_exp)$name, "NODE_X_LOCATION")` (y lo mismo para Y).
+:::
+
+### Agregar atributos después: `loadTableData()`
+
+Si calculas algo nuevo en R después de crear la red, no hace falta volver a enviarla: se une a la tabla de nodos por `name`.
+
+```{r}
+#| label: rcy3-loadtable
+#| eval: !expr usar_cytoscape
+nuevos <- data.frame(name = V(g_mb_exp)$name,
+                     autovector = eigen_centrality(g_mb_exp, weights = E(g_mb_exp)$weight)$vector,
+                     hub = V(g_mb_exp)$grado >= quantile(V(g_mb_exp)$grado, 0.9))
+loadTableData(nuevos, data.key.column = "name", table = "node",
+              table.key.column = "name", network = suid_mb)
+
+# Resaltar hubs con un borde grueso
+setNodeBorderWidthMapping("hub", table.column.values = c("TRUE", "FALSE"),
+                          widths = c(6, 1), mapping.type = "d", style.name = estilo)
+```
+
+### Análisis dentro de Cytoscape y regreso a R
+
+```{r}
+#| label: rcy3-analisis
+#| eval: !expr usar_cytoscape
+analyzeNetwork(directed = FALSE)   # equivale a Tools → Analyze Network
+
+# Traer de vuelta la tabla de nodos con las métricas de Cytoscape
+tabla_cy <- getTableColumns("node", network = suid_mb)
+head(tabla_cy[, c("name", "Degree", "BetweennessCentrality", "ClusteringCoefficient")])
+
+# Comparar con igraph (Cytoscape calcula betweenness NO ponderada)
+bt_igraph <- betweenness(g_mb_exp, weights = NA, normalized = TRUE)
+cor(bt_igraph[tabla_cy$name], tabla_cy$BetweennessCentrality, method = "spearman")
+
+# Reconstruir un igraph desde la red de Cytoscape (incluye los atributos nuevos)
+g_desde_cy <- createIgraphFromNetwork(suid_mb)
+g_desde_cy
+```
+
+### Exportar la figura y guardar la sesión
+
+```{r}
+#| label: rcy3-exportar
+#| eval: !expr usar_cytoscape
+exportImage(normalizePath(ruta("microbioma_cytoscape")), type = "PDF",
+            network = suid_mb, overwriteFile = TRUE)
+exportImage(normalizePath(ruta("microbioma_cytoscape")), type = "PNG",
+            zoom = 300, network = suid_mb, overwriteFile = TRUE)  # zoom 300 % ≈ alta resolución
+saveSession(normalizePath(ruta("microbioma_sesion.cys")))
+```
+
+::: callout-tip
+## Rutas absolutas
+Cytoscape es otro programa con su propio directorio de trabajo. Pasa siempre **rutas absolutas** (`normalizePath()`) a `exportImage()` y `saveSession()`, o los archivos terminarán en la carpeta de usuario de Cytoscape.
+:::
+
+### Todo en una función
+
+Con lo anterior, el flujo completo de "igraph → figura de Cytoscape" se vuelve una sola llamada, reproducible para cada red del proyecto:
+
+```{r}
+#| label: rcy3-funcion
+#| eval: false
+#' igraph → red en Cytoscape con estilo estándar del laboratorio → PDF.
+#' @param color_col columna categórica para el color de nodo.
+#' @param paleta vector con nombres: categoría → color.
+#' @param tam_col columna numérica para el tamaño de nodo.
+igraph_a_cytoscape <- function(g, titulo, color_col, paleta, tam_col,
+                               archivo_pdf = NULL, estilo = "LBCySC") {
+  g <- preparar_exportacion(g, peso = if ("rho" %in% edge_attr_names(g)) "rho" else NULL)
+  suid <- RCy3::createNetworkFromIgraph(g, title = titulo, collection = "LBCySC")
+
+  if (!estilo %in% RCy3::getVisualStyleNames())
+    RCy3::createVisualStyle(estilo, defaults = list(NODE_SHAPE = "ellipse"),
+                            mappings = list(RCy3::mapVisualProperty("node label", "name", "p")))
+  RCy3::setNodeColorMapping(color_col, names(paleta), unname(paleta),
+                            mapping.type = "d", style.name = estilo)
+  RCy3::setNodeSizeMapping(tam_col, range(vertex_attr(g, tam_col)), c(20, 80),
+                           mapping.type = "c", style.name = estilo)
+  if ("signo" %in% edge_attr_names(g)) {
+    RCy3::setEdgeColorMapping("signo", c("positiva", "negativa"),
+                              c("#2E7D32", "#C62828"), mapping.type = "d",
+                              style.name = estilo)
+    RCy3::setEdgeLineStyleMapping("signo", c("positiva", "negativa"),
+                                  c("SOLID", "EQUAL_DASH"), style.name = estilo)
+  }
+  RCy3::setVisualStyle(estilo, network = suid)
+  peso <- if ("weight" %in% edge_attr_names(g)) " edgeAttribute=weight" else ""
+  RCy3::layoutNetwork(paste0("force-directed", peso), network = suid)
+
+  if (!is.null(archivo_pdf))
+    RCy3::exportImage(normalizePath(archivo_pdf, mustWork = FALSE), type = "PDF",
+                      network = suid, overwriteFile = TRUE)
+  invisible(suid)
+}
+
+igraph_a_cytoscape(g_mb, "Microbioma simulado", color_col = "phylum",
+                   paleta = paleta_phylum, tam_col = "abund_pct",
+                   archivo_pdf = ruta("microbioma_auto.pdf"))
+```
+
+# Problemas frecuentes {#sec-problemas}
+
+| Síntoma | Causa probable | Solución |
+|---------|----------------|----------|
+| Los nodos aparecen como `n0, n1, …` | GraphML usa ids internos; el grafo no tenía `name`/`label`, o el programa toma el id interno | `preparar_exportacion()` (crea `label`); en Cytoscape usa CSV o RCy3 |
+| Un atributo categórico llega como números 1, 2, 3 | Era un **factor** | Convertir a `character` antes de exportar |
+| `write_graph(..., "gml")` cambia nombres de atributos | GML no admite `_` ni caracteres no ASCII en las claves | `preparar_exportacion(g, ascii = TRUE)` o usar GraphML |
+| ForceAtlas2 / layout de Cytoscape produce un "nudo" o error | Pesos negativos | `weight = |ρ|` y signo como atributo aparte |
+| El layout ignora los pesos | No se indicó la columna de peso | Gephi: *Edge Weight Influence* > 0; Cytoscape: `edgeAttribute=` en `layoutNetwork()` |
+| Faltan nodos en Cytoscape | Importación desde tabla de aristas: los aislados no aparecen | Importar con RCy3 o agregar los nodos con *Import Table* + crear nodos |
+| Gephi muestra menos aristas | Aristas múltiples fusionadas al importar | Revisar *Edges merge strategy* o simplificar en R con `simplify(g, edge.attr.comb = "sum")` |
+| Acentos raros (`Ã³`) | Archivo leído con otra codificación | Los escritores de igraph/readr usan UTF-8; en *Import Spreadsheet* elige *Charset* UTF-8 |
+| Betweenness distinta entre igraph y Gephi/Cytoscape | Gephi y Cytoscape la calculan **sin pesos**; igraph usa `weight` como distancia | Compara con `betweenness(g, weights = NA)` |
+| La red de Cytoscape sale reflejada al usar posiciones de R | El eje *y* de Cytoscape crece hacia abajo | Usar `-y` |
+| `exportImage()` no deja el archivo donde esperaba | Ruta relativa interpretada por Cytoscape | `normalizePath()` |
+
+# Ejercicios {#sec-ejercicios}
+
+1. **Karate en Gephi.** Exporta `karate` a GEXF con color por `Faction` y posiciones de `layout_with_kk()`. En Gephi, corre *Modularity* y compara `modularity_class` con `cluster_louvain()` de igraph usando `compare(..., method = "nmi")`.
+2. **Formatos.** Exporta `g_mb_exp` a GML con y sin `ascii = TRUE` y léelo de vuelta con `read_graph(..., format = "gml")`. ¿Qué atributos cambiaron de nombre?
+3. **Cytoscape con RCy3.** Crea un estilo que coloree los nodos por `modulo` y use forma de diamante para los *hubs* (`setNodeShapeMapping()`). Exporta la figura en SVG.
+4. **Ida y vuelta.** Calcula *Analyze Network* en Cytoscape, trae la tabla a R con `getTableColumns()` y grafica `ClusteringCoefficient` frente a `transitivity(g_mb, type = "local")`. ¿Coinciden?
+5. **Flujo NetCoMi.** Toma la matriz de adyacencia de un objeto `microNet` de NetCoMi, conviértela a igraph con `graph_from_adjacency_matrix(..., weighted = TRUE)` y envíala a Cytoscape con `igraph_a_cytoscape()`.
+
+# Referencias {#sec-referencias}
+
+- Bastian M., Heymann S. y Jacomy M. (2009). Gephi: an open source software for exploring and manipulating networks. *Proceedings of the International AAAI Conference on Web and Social Media*, 3(1), 361–362.
+- Jacomy M., Venturini T., Heymann S. y Bastian M. (2014). ForceAtlas2, a continuous graph layout algorithm for handy network visualization designed for the Gephi software. *PLoS ONE*, 9(6), e98679.
+- Shannon P. et al. (2003). Cytoscape: a software environment for integrated models of biomolecular interaction networks. *Genome Research*, 13(11), 2498–2504.
+- Gustavsen J. A., Pai S., Isserlin R., Demchak B. y Pico A. R. (2019). RCy3: Network biology using Cytoscape from within R. *F1000Research*, 8, 1774.
+- Vega Yon G. et al. *rgexf: Build, Import, and Export GEXF Graph Files*. Paquete de R. <https://gvegayon.github.io/rgexf/>
+- Csárdi G. y Nepusz T. (2006). The igraph software package for complex network research. *InterJournal, Complex Systems*, 1695.
+- Formato GraphML: <http://graphml.graphdrawing.org/> · Formato GEXF: <https://gexf.net/>
+- Tutoriales de RCy3 (Cytoscape Automation): <https://bioconductor.org/packages/RCy3/>
+
+```{r}
+#| label: session-info
+sessionInfo()
+```
