@@ -4,7 +4,7 @@
 Al finalizar este capítulo serás capaz de:
 
 1.  **Generar ** redes interactivas usando la librería e`VisNetwork `y `networkD3`.
-2.  **Generar** redes h`.ierárquicas usando `networkD3` y explicar su utilidad para representar relaciones de dependencia.graph`.
+2.  **Generar** redes  usando `networkD3` y explicar su utilidad para representar relaciones de dependencia.graph`.
 3.  **Visualizar y comparar** distribuciones de grado usando histogramas y gráficos log-log.
 4.  **Ajustar** una ley de potencia a datos de grado con el paquete `poweRlaw`.
 5.  **Identificar** *hubs* (nodos altamente conectados) y explicar su importancia en la estructura de la red.
@@ -22,6 +22,1545 @@ library(visNetwork)
 library(networkD3)
 
 ```
+
+
+
+```{r}
+nodes <- data.frame(
+  id = 1:4,
+  label = c("Ana", "Luis", "Sofía", "Mateo"),
+  group = c("Equipo A", "Equipo A", "Equipo B", "Equipo B"),
+  value = c(20, 15, 25, 10),
+  title = paste("<p>Node", 1:4, "</p>")
+)
+
+edges <- data.frame(
+  from = c(1, 1, 2, 3),
+  to   = c(2, 3, 4, 4),
+  label = c("jefa de", "coordina a", "reporta a", "revisa a")
+)
+
+```
+
+
+**Construir una red interactiva**
+
+```{r}
+visNetwork(nodes, edges, width = "100%", height = "450px") %>%
+  visNodes(shadow = TRUE) %>%
+  visEdges(arrows = "to", smooth = TRUE) %>%
+  visOptions(
+    highlightNearest = TRUE,
+    nodesIdSelection = TRUE
+  ) %>%
+  visInteraction(navigationButtons = TRUE)
+```
+
+# Introducción a VisNetwork {#sec-intro}
+
+[visNetwork](https://datastorm-open.github.io/visNetwork/) es un paquete de R que envuelve la biblioteca de JavaScript **vis.js** (módulo *Network*) mediante `htmlwidgets`. Produce redes **interactivas** (zoom, arrastre, resaltado de vecinos, filtros, *tooltips*) que funcionan en la consola de RStudio, en documentos Quarto/R Markdown en HTML y en aplicaciones Shiny.
+
+La filosofía del paquete es muy simple: **una red son dos data frames**.
+
+| Tabla   | Columna obligatoria | Columnas opcionales frecuentes |
+|---------|---------------------|--------------------------------|
+| `nodes` | `id`                | `label`, `group`, `value`, `title`, `color`, `shape`, `size`, `x`, `y`, `level`, `hidden`, `font.size`… |
+| `edges` | `from`, `to`        | `label`, `value`, `width`, `title`, `color`, `arrows`, `dashes`, `smooth`, `length`… |
+
+Cualquier columna adicional cuyo nombre coincida con una opción de vis.js se interpreta como atributo visual **por nodo o por arista**; las demás columnas se conservan y se pueden usar para filtrar (`selectedBy`). Las opciones **globales** se fijan con funciones encadenadas con `%>%` (`visNodes()`, `visEdges()`, `visOptions()`, `visPhysics()`, …).
+
+Este tutorial está organizado así:
+
+1. Anatomía mínima de una red en visNetwork.
+2. Estética: nodos, aristas, grupos, iconos y leyendas.
+3. *Layouts* y motor de física.
+4. **De igraph a visNetwork** (y de regreso).
+5. Atributos de red: centralidades y comunidades mapeadas a tamaño y color.
+6. **Cargar una red desde data frames** (CSV, lista de aristas, matriz de adyacencia) y un caso aplicado: red de coocurrencia de microbioma.
+7. Interactividad: selección, resaltado, eventos, *clustering* y exportación.
+8. visNetwork dentro de **Shiny** con `visNetworkProxy()`.
+9. Rendimiento y buenas prácticas.
+
+::: callout-note
+## Datos usados
+Usaremos dos redes clásicas del paquete **igraphdata** (el club de karate de Zachary y la red de amistad de la facultad `UKfaculty`) para los conceptos básicos, y una **red de coocurrencia de microbioma simulada** para los ejemplos aplicados. La simulación evita depender de archivos externos y nos permite conocer la estructura "verdadera" de módulos.
+:::
+
+## Paquetes {#sec-paquetes}
+
+```{r}
+#| label: instalar
+#| eval: false
+# Ejecuta esto una sola vez. Se deja con eval: false para que el render
+# del documento no intente instalar nada.
+install.packages(c("visNetwork", "igraph", "igraphdata",
+                   "dplyr", "tidyr", "readr", "shiny"))
+```
+
+```{r}
+#| label: cargar-paquetes
+library(visNetwork)  # visualización interactiva (vis.js)
+library(igraph)      # análisis de redes: centralidades, comunidades, layouts
+library(igraphdata)  # redes de ejemplo (karate, UKfaculty, ...)
+library(dplyr)       # manipulación de tablas de nodos y aristas
+library(tidyr)       # pasar matrices de adyacencia a formato largo
+library(readr)       # lectura/escritura de CSV
+
+packageVersion("visNetwork")
+packageVersion("igraph")
+```
+
+::: callout-tip
+## Redes dentro de un documento largo
+Por defecto, la rueda del ratón hace *zoom* dentro de la red, lo que "secuestra" el desplazamiento de la página. En documentos largos conviene usar `visOptions(clickToUse = TRUE)` (la red sólo responde tras hacer clic sobre ella) o `visInteraction(zoomView = FALSE)`. Lo usaremos en varias figuras.
+:::
+
+# Anatomía mínima {#sec-anatomia}
+
+## Una red pequeña
+
+```{r}
+#| label: red-minima
+nodes <- data.frame(id = 1:5)
+edges <- data.frame(from = c(1, 1, 2, 3, 4),
+                    to   = c(2, 3, 4, 4, 5))
+
+visNetwork(nodes, edges, width = "100%", height = "300px")
+```
+
+Sin etiquetas la red es poco informativa. Agregamos `label` (texto visible) y `title` (*tooltip* al pasar el ratón; acepta HTML):
+
+```{r}
+#| label: red-etiquetas
+nodes <- data.frame(
+  id    = 1:5,
+  label = c("A", "B", "C", "D", "E"),
+  title = paste0("<b>Nodo ", LETTERS[1:5], "</b><br>id = ", 1:5)
+)
+
+visNetwork(nodes, edges, width = "100%", height = "300px",
+           main = "Mi primera red", submain = "Pasa el ratón sobre los nodos",
+           footer = "Fuente: datos de juguete")
+```
+
+## Tipos de identificadores
+
+`id`, `from` y `to` pueden ser numéricos o de texto, **pero deben ser del mismo tipo y coincidir exactamente**. Un error típico es leer un CSV donde `id` queda como `character` ("01") y `from` como `numeric` (1): la red se dibuja sin aristas. En @sec-validar escribimos una función de validación para detectar esto.
+
+```{r}
+#| label: ids-texto
+nodes_txt <- data.frame(id = c("Bacteroides", "Prevotella", "Faecalibacterium"),
+                        label = c("Bacteroides", "Prevotella", "Faecalibacterium"))
+edges_txt <- data.frame(from = c("Bacteroides", "Prevotella"),
+                        to   = c("Faecalibacterium", "Faecalibacterium"))
+
+visNetwork(nodes_txt, edges_txt, width = "100%", height = "250px")
+```
+
+# Estética {#sec-estetica}
+
+Hay **dos niveles** para controlar la apariencia, y conviene entender cuál gana:
+
+1. **Global**: `visNodes()`, `visEdges()`, `visGroups()` aplican a todos los elementos (o a todos los de un grupo).
+2. **Individual**: columnas en `nodes` / `edges`. **Las columnas tienen prioridad** sobre lo global.
+
+Construimos una red de juguete un poco más rica para esta sección:
+
+```{r}
+#| label: datos-juguete
+set.seed(123)
+n <- 12
+nodes_j <- data.frame(
+  id    = 1:n,
+  label = paste0("N", 1:n),
+  group = rep(c("Bacteria", "Hongo", "Virus"), each = 4),
+  value = round(runif(n, 1, 10), 1)   # 'value' se escala a tamaño
+)
+edges_j <- data.frame(
+  from  = c(1, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 2, 6),
+  to    = c(2, 3, 4, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 9, 12),
+  value = round(runif(15, 0.1, 1), 2)  # 'value' se escala a grosor
+)
+```
+
+## Nodos
+
+### Formas
+
+vis.js tiene dos familias de formas: las que **contienen** la etiqueta (`ellipse`, `circle`, `database`, `box`, `text`) y las que la ponen **debajo** (`dot`, `diamond`, `star`, `triangle`, `triangleDown`, `square`, `hexagon`, `icon`, `image`, `circularImage`). Sólo las de la segunda familia responden a `size`/`value`.
+
+```{r}
+#| label: formas
+formas <- c("dot", "diamond", "star", "triangle", "triangleDown", "square",
+            "hexagon", "ellipse", "circle", "database", "box", "text")
+nodes_f <- data.frame(id = seq_along(formas), label = formas, shape = formas,
+                      color = "#4C72B0", font.color = "black")
+edges_f <- data.frame(from = 1:11, to = 2:12)
+
+visNetwork(nodes_f, edges_f, width = "100%", height = "350px") %>%
+  visLayout(randomSeed = 1) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+### Color, borde, sombra y fuente (global)
+
+`color` puede ser una cadena o una lista con `background`, `border`, y los estados `highlight` (seleccionado) y `hover` (ratón encima):
+
+```{r}
+#| label: nodos-global
+visNetwork(nodes_j[, c("id", "label")], edges_j[, c("from", "to")],
+           width = "100%", height = "350px") %>%
+  visNodes(
+    shape = "dot", size = 18, borderWidth = 2, shadow = TRUE,
+    color = list(background = "#F2C14E", border = "#8C6D1F",
+                 highlight  = list(background = "#E85D04", border = "#6A040F"),
+                 hover      = list(background = "#FFD670", border = "#8C6D1F")),
+    font  = list(size = 16, color = "#222222", face = "Helvetica")
+  ) %>%
+  visInteraction(hover = TRUE) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+### Atributos por nodo (columnas)
+
+Cualquier opción anidada de vis.js se puede pasar como columna usando **notación con punto**: `color.background`, `color.border`, `font.size`, `shadow`, `borderWidth`, etc.
+
+```{r}
+#| label: nodos-columnas
+nodes_c <- nodes_j %>%
+  mutate(
+    color.background = ifelse(value > 5, "#D1495B", "#66A182"),
+    color.border     = "#2E4057",
+    borderWidth      = ifelse(value > 5, 4, 1),
+    font.size        = 12 + 2 * value,       # etiquetas más grandes para nodos grandes
+    shape            = ifelse(group == "Virus", "triangle", "dot"),
+    title            = paste0("<b>", label, "</b><br>Grupo: ", group,
+                              "<br>value = ", value)
+  )
+
+visNetwork(nodes_c, edges_j, width = "100%", height = "400px") %>%
+  visOptions(clickToUse = TRUE)
+```
+
+### Tamaño: `size` frente a `value`
+
+- `size`: tamaño **absoluto** en píxeles.
+- `value`: magnitud que vis.js **re-escala** entre un mínimo y un máximo (`scaling`). Es lo recomendable para mapear una variable (abundancia, centralidad), porque no necesitas normalizarla tú.
+
+```{r}
+#| label: scaling
+visNetwork(nodes_j, edges_j, width = "100%", height = "400px") %>%
+  visNodes(scaling = list(min = 8, max = 45)) %>%
+  visEdges(scaling = list(min = 1, max = 8)) %>%   # 'value' de aristas → grosor
+  visOptions(clickToUse = TRUE)
+```
+
+::: callout-warning
+## `value` también escala etiquetas
+Con `value`, vis.js puede escalar también el tamaño de la etiqueta (`scaling$label`). Si las etiquetas crecen demasiado, usa `visNodes(scaling = list(min = 8, max = 45, label = list(enabled = FALSE)))`.
+:::
+
+## Aristas
+
+### Flechas, grosor, estilo y curvatura
+
+```{r}
+#| label: aristas-global
+visNetwork(nodes_j[, c("id", "label")], edges_j, width = "100%", height = "400px") %>%
+  visEdges(
+    arrows = list(to = list(enabled = TRUE, scaleFactor = 0.6)),
+    color  = list(color = "#9AA5B1", highlight = "#E85D04", hover = "#2E4057",
+                  opacity = 0.8),
+    smooth = list(enabled = TRUE, type = "curvedCW", roundness = 0.15),
+    shadow = FALSE
+  ) %>%
+  visInteraction(hover = TRUE) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+Tipos de `smooth` útiles: `"dynamic"` (por defecto con física), `"continuous"`, `"curvedCW"`, `"curvedCCW"`, `"cubicBezier"`, o `smooth = FALSE` para líneas rectas (más rápido en redes grandes).
+
+### Atributos por arista
+
+```{r}
+#| label: aristas-columnas
+edges_c <- edges_j %>%
+  mutate(
+    arrows = ifelse(value > 0.5, "to", "to;from"),        # dirigida vs. recíproca
+    dashes = value < 0.4,                                   # débiles punteadas
+    color  = ifelse(value > 0.5, "#D1495B", "#9AA5B1"),
+    label  = format(value, nsmall = 2),
+    font.size = 10,
+    title  = paste0("Peso: ", value)
+  )
+
+visNetwork(nodes_j[, c("id", "label")], edges_c, width = "100%", height = "400px") %>%
+  visEdges(font = list(align = "middle")) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+## Grupos
+
+La columna `group` asigna automáticamente un color por grupo. Con `visGroups()` defines la apariencia de cada grupo explícitamente, lo que es **mucho más mantenible** que poner colores fila por fila, y además alimenta la leyenda.
+
+```{r}
+#| label: grupos
+visNetwork(nodes_j, edges_j, width = "100%", height = "400px") %>%
+  visGroups(groupname = "Bacteria", color = "#4C72B0", shape = "dot") %>%
+  visGroups(groupname = "Hongo",    color = "#DD8452", shape = "square") %>%
+  visGroups(groupname = "Virus",    color = list(background = "#55A868",
+                                                  border = "#1E5631"),
+            shape = "triangle", borderWidth = 2) %>%
+  visLegend(position = "right", main = "Grupo", width = 0.15) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+Cuando hay muchos grupos es cómodo aplicar `visGroups()` en un bucle a partir de una paleta con nombres:
+
+```{r}
+#| label: grupos-bucle
+paleta_grupos <- c(Bacteria = "#4C72B0", Hongo = "#DD8452", Virus = "#55A868")
+
+red <- visNetwork(nodes_j, edges_j, width = "100%", height = "400px")
+for (g in names(paleta_grupos)) {
+  red <- red %>% visGroups(groupname = g, color = paleta_grupos[[g]])
+}
+red %>% visLegend(position = "right") %>% visOptions(clickToUse = TRUE)
+```
+
+## Iconos (Font Awesome)
+
+Con `shape = "icon"` y `addFontAwesome()` puedes usar iconos de Font Awesome 4.7 (códigos *unicode*, p. ej. `f0c3` = matraz, `f007` = usuario, `f0c0` = grupo).
+
+```{r}
+#| label: iconos
+nodes_i <- data.frame(id = 1:6,
+                      label = c("Lab", "Ana", "Luis", "Iván", "Julie", "Diego"),
+                      group = c("Laboratorio", rep("Estudiante", 5)))
+edges_i <- data.frame(from = 1, to = 2:6)
+
+visNetwork(nodes_i, edges_i, width = "100%", height = "350px") %>%
+  visGroups(groupname = "Laboratorio", shape = "icon",
+            icon = list(code = "f0c3", size = 70, color = "#6A040F")) %>%
+  visGroups(groupname = "Estudiante", shape = "icon",
+            icon = list(code = "f007", size = 50, color = "#2E4057")) %>%
+  addFontAwesome() %>%
+  visLegend(position = "right") %>%
+  visOptions(clickToUse = TRUE)
+```
+
+## Leyendas personalizadas
+
+`visLegend()` usa los grupos por defecto (`useGroups = TRUE`). Con `addNodes` y `addEdges` añades entradas arbitrarias, por ejemplo para explicar el significado del color de las aristas:
+
+```{r}
+#| label: leyenda-custom
+leyenda_nodos <- data.frame(label = c("value > 5", "value ≤ 5"),
+                            shape = "dot",
+                            color = c("#D1495B", "#66A182"))
+leyenda_aristas <- data.frame(label = c("fuerte", "débil"),
+                              color = c("#D1495B", "#9AA5B1"),
+                              dashes = c(FALSE, TRUE),
+                              arrows = "to")
+
+visNetwork(nodes_c, edges_c, width = "100%", height = "400px") %>%
+  visLegend(useGroups = FALSE, addNodes = leyenda_nodos,
+            addEdges = leyenda_aristas, position = "right",
+            main = "Leyenda", width = 0.2) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+# Layouts y física {#sec-layouts}
+
+visNetwork tiene **tres maneras** de decidir dónde van los nodos:
+
+1. **Simulación física** (por defecto): un sistema de resortes y repulsión que se estabiliza en el navegador. Es "vivo" (los nodos se reacomodan al arrastrarlos) pero no es determinista salvo que fijes `randomSeed`, y es costoso en redes grandes.
+2. **Layout jerárquico**: niveles (árboles, DAGs, taxonomías).
+3. **Coordenadas fijas** calculadas en R (columnas `x`, `y`), típicamente con un layout de igraph. Determinista, rápido y reproducible.
+
+## Motor de física
+
+Solucionadores disponibles: `"barnesHut"` (por defecto), `"forceAtlas2Based"` (bueno para redes con comunidades), `"repulsion"` y `"hierarchicalRepulsion"`.
+
+```{r}
+#| label: fisica-solvers
+visNetwork(nodes_j, edges_j, width = "100%", height = "400px") %>%
+  visPhysics(solver = "forceAtlas2Based",
+             forceAtlas2Based = list(gravitationalConstant = -60,
+                                     springLength = 120,
+                                     avoidOverlap = 0.3),
+             stabilization = list(enabled = TRUE, iterations = 500)) %>%
+  visLayout(randomSeed = 42) %>%   # misma posición inicial en cada render
+  visOptions(clickToUse = TRUE)
+```
+
+::: callout-tip
+## Explorar parámetros de física de forma interactiva
+`visConfigure(enabled = TRUE, filter = "physics")` añade un panel bajo la red para mover los parámetros con deslizadores y ver el efecto en vivo. Cuando encuentres una configuración que te guste, copia los valores a `visPhysics()`. (Se deja con `eval: false` porque el panel es muy largo.)
+:::
+
+```{r}
+#| label: visconfigure
+#| eval: false
+visNetwork(nodes_j, edges_j) %>%
+  visConfigure(enabled = TRUE, filter = "physics")
+```
+
+Para **congelar** la red después de estabilizarse (los nodos ya no "rebotan" al arrastrarlos):
+
+```{r}
+#| label: fisica-off-tras-estabilizar
+visNetwork(nodes_j, edges_j, width = "100%", height = "350px") %>%
+  visPhysics(stabilization = TRUE) %>%
+  visEdges(smooth = FALSE) %>%
+  visEvents(stabilizationIterationsDone =
+              "function () { this.setOptions({physics: false}); }") %>%
+  visLayout(randomSeed = 42) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+## Layout jerárquico
+
+Ideal para relaciones con orden natural. Ejemplo: un fragmento de **taxonomía** construido como data frame de aristas padre → hijo.
+
+```{r}
+#| label: jerarquico
+taxo <- data.frame(
+  from = c("Bacteria", "Bacteria", "Bacteria",
+           "Bacillota", "Bacillota", "Bacteroidota", "Pseudomonadota",
+           "Clostridia", "Bacilli", "Bacteroidia", "Gammaproteobacteria"),
+  to   = c("Bacillota", "Bacteroidota", "Pseudomonadota",
+           "Clostridia", "Bacilli", "Bacteroidia", "Gammaproteobacteria",
+           "Faecalibacterium", "Lactobacillus", "Bacteroides", "Escherichia")
+)
+nivel <- c(Bacteria = "Dominio",
+           Bacillota = "Phylum", Bacteroidota = "Phylum", Pseudomonadota = "Phylum",
+           Clostridia = "Clase", Bacilli = "Clase", Bacteroidia = "Clase",
+           Gammaproteobacteria = "Clase",
+           Faecalibacterium = "Género", Lactobacillus = "Género",
+           Bacteroides = "Género", Escherichia = "Género")
+nodes_t <- data.frame(id = names(nivel), label = names(nivel),
+                      group = unname(nivel), shape = "box")
+
+visNetwork(nodes_t, taxo, width = "100%", height = "450px") %>%
+  visHierarchicalLayout(direction = "LR", levelSeparation = 220,
+                        sortMethod = "directed") %>%
+  visEdges(arrows = "to") %>%
+  visLegend(position = "right", width = 0.15) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+Las direcciones posibles son `"UD"` (arriba-abajo), `"DU"`, `"LR"` y `"RL"`. Si quieres controlar el nivel a mano, añade una columna `level` (entero) a `nodes`.
+
+## Coordenadas fijas desde igraph
+
+`visIgraphLayout()` calcula el layout con igraph **en R**, pasa las coordenadas `x`, `y` y desactiva la física. Acepta cualquier función `layout_*` de igraph y sus argumentos.
+
+```{r}
+#| label: visigraphlayout
+visNetwork(nodes_j, edges_j, width = "100%", height = "400px") %>%
+  visIgraphLayout(layout = "layout_with_kk", randomSeed = 7) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+Layouts de igraph útiles: `layout_with_fr` (Fruchterman–Reingold), `layout_with_kk` (Kamada–Kawai), `layout_in_circle`, `layout_as_tree`, `layout_with_drl` (redes grandes), `layout_nicely` (elige automáticamente).
+
+# De igraph a visNetwork {#sec-igraph}
+
+Esta es una de las dos secciones centrales. La idea: **analizas en igraph, visualizas en visNetwork**. Hay tres rutas, de la más rápida a la más controlada.
+
+## Ruta 1: `visIgraph()` (un paso)
+
+```{r}
+#| label: karate-cargar
+data("karate", package = "igraphdata")
+karate <- upgrade_graph(karate)  # por si el objeto fue guardado con una versión vieja de igraph
+karate
+vertex_attr_names(karate)
+edge_attr_names(karate)
+```
+
+::: callout-warning
+## Atributos de igraph con nombres "reservados"
+`visIgraph()` y `toVisNetworkData()` copian **todos** los atributos de vértices y aristas como columnas. Si un atributo se llama `color`, `shape`, `size`, `label`, etc., visNetwork lo interpretará como atributo visual. En `karate`, `color` es numérico (1/2), que vis.js no entiende como color. Por eso lo eliminamos o lo renombramos antes de convertir.
+:::
+
+```{r}
+#| label: karate-limpiar
+if ("color" %in% vertex_attr_names(karate)) {
+  karate <- delete_vertex_attr(karate, "color")
+}
+
+visIgraph(karate, layout = "layout_with_fr", randomSeed = 1) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+`visIgraph()` es cómodo para una mirada rápida, pero ofrece poco control: por ejemplo, el atributo `weight` no se traduce a grosor de arista.
+
+## Ruta 2: `toVisNetworkData()` (recomendada)
+
+Convierte el objeto igraph en una lista con dos data frames, `nodes` y `edges`, que luego enriqueces con `dplyr` antes de dibujar. Es la ruta que usaremos en el resto del tutorial porque **separa el análisis del mapeo visual**.
+
+```{r}
+#| label: tovisnetworkdata
+dat_k <- toVisNetworkData(karate, idToLabel = TRUE)
+str(dat_k, max.level = 1)
+head(dat_k$nodes)
+head(dat_k$edges)
+```
+
+Ahora mapeamos atributos de igraph a atributos visuales:
+
+- `Faction` (facción tras la escisión del club) → `group` (color y leyenda).
+- `weight` (número de contextos de interacción) → `value` de la arista (grosor).
+
+```{r}
+#| label: karate-mapeo
+nodes_k <- dat_k$nodes %>%
+  mutate(group = paste("Facción", Faction),
+         title = paste0("<b>", id, "</b><br>Facción: ", Faction))
+
+edges_k <- dat_k$edges %>%
+  mutate(value = weight,
+         title = paste0("Peso: ", weight))
+
+visNetwork(nodes_k, edges_k, width = "100%", height = "500px",
+           main = "Club de karate de Zachary") %>%
+  visGroups(groupname = "Facción 1", color = "#4C72B0") %>%
+  visGroups(groupname = "Facción 2", color = "#DD8452") %>%
+  visEdges(color = list(color = "#B0B7C3", highlight = "#2E4057"),
+           scaling = list(min = 1, max = 7)) %>%
+  visIgraphLayout(layout = "layout_with_fr", randomSeed = 1) %>%
+  visLegend(position = "right", width = 0.15) %>%
+  visOptions(highlightNearest = list(enabled = TRUE, degree = 1, hover = TRUE),
+             nodesIdSelection = TRUE, clickToUse = TRUE)
+```
+
+## Ruta 3: construir las tablas a mano con `as_data_frame()`
+
+Útil cuando quieres control total sobre los nombres de columnas o cuando el grafo no tiene nombres de vértice.
+
+```{r}
+#| label: as-data-frame
+nodes_k2 <- igraph::as_data_frame(karate, what = "vertices") %>%
+  rename(id = name) %>%
+  mutate(label = id)
+edges_k2 <- igraph::as_data_frame(karate, what = "edges")   # columnas from, to, weight
+
+all.equal(sort(nodes_k2$id), sort(nodes_k$id))
+```
+
+::: callout-note
+`as_data_frame()` existe con el mismo nombre en `tibble`/`dplyr` (deprecado). Por eso usamos `igraph::as_data_frame()` explícitamente.
+:::
+
+## Redes dirigidas y ponderadas: `UKfaculty`
+
+`UKfaculty` es una red **dirigida** y ponderada de amistad entre académicos de una universidad británica; el atributo `Group` indica la escuela.
+
+```{r}
+#| label: ukfaculty
+data("UKfaculty", package = "igraphdata")
+UKfaculty <- upgrade_graph(UKfaculty)
+UKfaculty
+
+# UKfaculty no trae nombres de vértice: se los damos para que los ids de
+# visNetwork y los nombres de los vectores de métricas coincidan.
+V(UKfaculty)$name <- as.character(seq_len(vcount(UKfaculty)))
+
+dat_uk <- toVisNetworkData(UKfaculty)
+
+nodes_uk <- dat_uk$nodes %>%
+  mutate(group = paste("Escuela", Group),
+         value = degree(UKfaculty, mode = "in")[as.character(id)],  # popularidad
+         title = paste0("Persona ", id, "<br>Escuela ", Group,
+                        "<br>Grado de entrada: ", value))
+
+edges_uk <- dat_uk$edges %>%
+  mutate(value = weight)
+
+visNetwork(nodes_uk, edges_uk, width = "100%", height = "550px",
+           main = "UKfaculty: red dirigida de amistad") %>%
+  visEdges(arrows = list(to = list(enabled = TRUE, scaleFactor = 0.4)),
+           color = list(color = "#C9CED6", opacity = 0.5),
+           scaling = list(min = 0.5, max = 4), smooth = FALSE) %>%
+  visNodes(scaling = list(min = 6, max = 30)) %>%
+  visIgraphLayout(layout = "layout_with_fr", randomSeed = 3) %>%
+  visLegend(position = "right", width = 0.15) %>%
+  visOptions(
+    # En redes dirigidas, 'algorithm = "hierarchical"' permite resaltar
+    # por separado sucesores (to) y predecesores (from).
+    highlightNearest = list(enabled = TRUE, algorithm = "hierarchical",
+                            degree = list(from = 1, to = 1)),
+    selectedBy = "group", clickToUse = TRUE)
+```
+
+::: callout-note
+## ¿Por qué indexar `degree()` por `as.character(id)`?
+`toVisNetworkData()` usa el atributo `name` como `id` si existe y, si no, los índices `1:n`. Indexar por nombre garantiza que el vector de grados quede alineado con las filas de `nodes` aunque alguien reordene la tabla. Por eso asignamos `V(UKfaculty)$name` antes de convertir: sin nombres, `degree()` devuelve un vector sin nombres e indexarlo con `as.character(id)` daría `NA`.
+:::
+
+## De regreso: de visNetwork (data frames) a igraph
+
+Las mismas dos tablas sirven para reconstruir el grafo. La **primera columna** de `vertices` debe ser el identificador y la primera y segunda de `d` deben ser `from`, `to`.
+
+```{r}
+#| label: regreso-igraph
+g_k <- graph_from_data_frame(d = edges_k, vertices = nodes_k, directed = FALSE)
+g_k
+identical(vcount(g_k), vcount(karate)); identical(ecount(g_k), ecount(karate))
+```
+
+# Atributos de red: centralidad y comunidades {#sec-atributos}
+
+El valor real de combinar igraph con visNetwork es **codificar visualmente resultados del análisis**. Calculamos varias centralidades y una partición en comunidades para karate.
+
+```{r}
+#| label: karate-metricas
+set.seed(2026)  # Louvain tiene un componente aleatorio en el orden de visita
+
+w <- E(karate)$weight
+
+metricas_k <- data.frame(
+  id          = V(karate)$name,
+  grado       = degree(karate),
+  fuerza      = strength(karate, weights = w),
+  # betweenness usa los pesos como DISTANCIAS: un peso alto (mucha interacción)
+  # debería significar "cerca", así que usamos 1/peso.
+  intermed    = betweenness(karate, weights = 1 / w, normalized = TRUE),
+  autovector  = eigen_centrality(karate, weights = w)$vector,
+  comunidad   = as.integer(membership(cluster_louvain(karate, weights = w)))
+)
+head(arrange(metricas_k, desc(intermed)))
+```
+
+::: callout-important
+## Pesos como afinidad vs. como distancia
+En igraph, `betweenness()`, `closeness()` y los caminos más cortos interpretan `weight` como **longitud**. En redes de interacción o coocurrencia los pesos suelen ser **afinidades**, así que hay que invertirlos (`1/w`) o transformarlos (`-log(w)` para probabilidades). `strength()`, `eigen_centrality()` y `cluster_louvain()` sí los interpretan como afinidad.
+:::
+
+Comparamos la partición de Louvain con las facciones reales:
+
+```{r}
+#| label: karate-comparar
+table(Faccion = V(karate)$Faction, Louvain = metricas_k$comunidad)
+compare(V(karate)$Faction, metricas_k$comunidad, method = "nmi")
+```
+
+## Mapeo: tamaño = intermediación, color = comunidad, forma = facción
+
+```{r}
+#| label: karate-atributos-viz
+paleta_com <- c("#4C72B0", "#DD8452", "#55A868", "#C44E52",
+                "#8172B3", "#937860", "#DA8BC3", "#8C8C8C")
+
+nodes_km <- nodes_k %>%
+  select(id, label, Faction) %>%
+  left_join(metricas_k, by = "id") %>%
+  mutate(
+    value = intermed,                                   # tamaño ∝ intermediación
+    color = paleta_com[comunidad],                      # color = comunidad
+    shape = ifelse(Faction == 1, "dot", "square"),      # forma = facción observada
+    group = paste("Comunidad", comunidad),              # para filtrar y agrupar
+    title = sprintf(paste0("<b>%s</b><br>Comunidad: %d<br>Grado: %d<br>",
+                           "Fuerza: %.0f<br>Intermediación: %.3f<br>",
+                           "Autovector: %.3f"),
+                    id, comunidad, grado, fuerza, intermed, autovector)
+  )
+
+# Intermediación de aristas → grosor: resalta los "puentes" entre comunidades
+edges_km <- edges_k %>%
+  mutate(value = edge_betweenness(karate, weights = 1 / w, directed = FALSE),
+         # aristas entre comunidades distintas en gris punteado
+         entre = metricas_k$comunidad[match(from, metricas_k$id)] !=
+                 metricas_k$comunidad[match(to,   metricas_k$id)],
+         dashes = entre,
+         color  = ifelse(entre, "#9AA5B1", "#5B6470"))
+
+leyenda_k <- data.frame(label = c("Facción 1", "Facción 2"),
+                        shape = c("dot", "square"), color = "#BBBBBB")
+
+visNetwork(nodes_km, edges_km, width = "100%", height = "550px",
+           main = "Karate: comunidades de Louvain e intermediación",
+           submain = "Tamaño ∝ intermediación de nodo · grosor ∝ intermediación de arista") %>%
+  visNodes(scaling = list(min = 8, max = 45, label = list(enabled = FALSE))) %>%
+  visEdges(scaling = list(min = 1, max = 8), smooth = FALSE) %>%
+  visIgraphLayout(layout = "layout_with_fr", randomSeed = 1) %>%
+  visLegend(useGroups = FALSE, addNodes = leyenda_k, position = "right",
+            width = 0.15) %>%
+  visOptions(highlightNearest = TRUE,
+             selectedBy = list(variable = "comunidad", main = "Comunidad"),
+             clickToUse = TRUE)
+```
+
+::: callout-tip
+## ¿Color en columna o con `visGroups()`?
+Aquí ponemos el color en la columna `color` porque proviene de un cálculo (la comunidad). Si además usáramos `visGroups()` con los mismos grupos, **la columna ganaría**. Regla práctica: usa `visGroups()` para categorías fijas y conocidas de antemano (phylum, tipo de nodo) y columnas para variables calculadas.
+:::
+
+## Destacar *hubs*
+
+Un patrón frecuente: marcar los nodos por encima de un percentil de alguna centralidad.
+
+```{r}
+#| label: hubs
+umbral_hub <- quantile(metricas_k$autovector, 0.9)
+
+nodes_hub <- nodes_km %>%
+  mutate(es_hub = autovector >= umbral_hub,
+         shape  = ifelse(es_hub, "star", shape),
+         borderWidth = ifelse(es_hub, 3, 1),
+         font.size   = ifelse(es_hub, 22, 12))
+
+visNetwork(nodes_hub, edges_km, width = "100%", height = "500px",
+           main = "Hubs (decil superior de centralidad de autovector)") %>%
+  visNodes(scaling = list(min = 8, max = 45, label = list(enabled = FALSE))) %>%
+  visEdges(smooth = FALSE) %>%
+  visIgraphLayout(layout = "layout_with_fr", randomSeed = 1) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+## Una función reutilizable
+
+Conviene encapsular "igraph → tablas enriquecidas" en una función. El argumento `peso_es_distancia` hace explícita la decisión discutida arriba.
+
+```{r}
+#| label: funcion-enriquecer
+#' Convierte un grafo igraph en tablas para visNetwork con métricas de red.
+#'
+#' @param g objeto igraph (no dirigido).
+#' @param peso nombre del atributo de arista con el peso (o NULL).
+#' @param peso_es_distancia si FALSE, el peso se interpreta como afinidad
+#'   y se invierte para las métricas basadas en caminos.
+#' @param semilla semilla para Louvain.
+#' @return lista con data frames `nodes` y `edges`.
+enriquecer_red <- function(g, peso = "weight", peso_es_distancia = FALSE,
+                           semilla = 1) {
+  stopifnot(!is_directed(g))
+  if (is.null(V(g)$name)) V(g)$name <- as.character(seq_len(vcount(g)))
+
+  w_af <- if (!is.null(peso)) abs(edge_attr(g, peso)) else NULL  # afinidad ≥ 0
+  w_d  <- if (is.null(w_af)) NULL else if (peso_es_distancia) w_af else 1 / w_af
+
+  set.seed(semilla)
+  com <- membership(cluster_louvain(g, weights = w_af))
+
+  dat <- toVisNetworkData(g, idToLabel = TRUE)
+  m <- data.frame(
+    id         = V(g)$name,
+    grado      = degree(g),
+    intermed   = betweenness(g, weights = w_d, normalized = TRUE),
+    autovector = eigen_centrality(g, weights = w_af)$vector,
+    comunidad  = as.integer(com)
+  )
+  dat$nodes <- left_join(dat$nodes, m, by = "id")
+  dat
+}
+
+str(enriquecer_red(karate)$nodes)
+```
+
+# Cargar una red desde data frames {#sec-dataframes}
+
+La segunda sección central. En la práctica, las redes llegan como **tablas**: un CSV de aristas exportado de un análisis de correlación, una tabla de interacciones de una base de datos, una matriz de adyacencia… Veremos los cuatro formatos más comunes y cómo validarlos.
+
+## Formato 1: tabla de nodos + tabla de aristas (CSV)
+
+Para que el ejemplo sea reproducible, primero **escribimos** dos CSV en un directorio temporal, como si los hubiéramos recibido de un colaborador.
+
+```{r}
+#| label: escribir-csv
+dir_datos <- file.path(tempdir(), "red_csv")
+dir.create(dir_datos, showWarnings = FALSE)
+
+nodos_csv <- tibble::tribble(
+  ~taxon,              ~phylum,           ~abund_media,
+  "Bacteroides",       "Bacteroidota",    0.180,
+  "Prevotella",        "Bacteroidota",    0.090,
+  "Alistipes",         "Bacteroidota",    0.030,
+  "Faecalibacterium",  "Bacillota",       0.110,
+  "Roseburia",         "Bacillota",       0.040,
+  "Ruminococcus",      "Bacillota",       0.035,
+  "Lactobacillus",     "Bacillota",       0.008,
+  "Escherichia",       "Pseudomonadota",  0.015,
+  "Klebsiella",        "Pseudomonadota",  0.004,
+  "Bifidobacterium",   "Actinomycetota",  0.050,
+  "Akkermansia",       "Verrucomicrobiota", 0.020
+)
+
+aristas_csv <- tibble::tribble(
+  ~origen,            ~destino,           ~rho,
+  "Bacteroides",      "Alistipes",         0.62,
+  "Bacteroides",      "Prevotella",       -0.71,
+  "Faecalibacterium", "Roseburia",         0.68,
+  "Faecalibacterium", "Ruminococcus",      0.55,
+  "Roseburia",        "Ruminococcus",      0.49,
+  "Faecalibacterium", "Escherichia",      -0.58,
+  "Escherichia",      "Klebsiella",        0.74,
+  "Bifidobacterium",  "Lactobacillus",     0.51,
+  "Akkermansia",      "Bacteroides",       0.40,
+  "Prevotella",       "Bifidobacterium",  -0.45,
+  "Klebsiella",       "Roseburia",        -0.42
+)
+
+write_csv(nodos_csv,   file.path(dir_datos, "nodos.csv"))
+write_csv(aristas_csv, file.path(dir_datos, "aristas.csv"))
+list.files(dir_datos)
+```
+
+Ahora el flujo "real": leer, **renombrar a la convención de visNetwork** y mapear atributos.
+
+```{r}
+#| label: leer-csv
+nodos   <- read_csv(file.path(dir_datos, "nodos.csv"),
+                    col_types = cols(taxon = col_character(),
+                                     phylum = col_character(),
+                                     abund_media = col_double()))
+aristas <- read_csv(file.path(dir_datos, "aristas.csv"),
+                    col_types = cols(origen = col_character(),
+                                     destino = col_character(),
+                                     rho = col_double()))
+
+# visNetwork exige 'id' en nodos y 'from'/'to' en aristas.
+nodes_csv <- nodos %>%
+  rename(id = taxon) %>%
+  mutate(label = id, group = phylum,
+         value = abund_media,
+         title = sprintf("<b><i>%s</i></b><br>%s<br>Abundancia media: %.1f%%",
+                         id, phylum, 100 * abund_media))
+
+edges_csv <- aristas %>%
+  rename(from = origen, to = destino) %>%
+  mutate(signo = ifelse(rho > 0, "positiva", "negativa"),
+         color = ifelse(rho > 0, "#2E7D32", "#C62828"),
+         value = abs(rho),
+         dashes = rho < 0,
+         title = sprintf("%s — %s<br>&rho; = %.2f", from, to, rho))
+```
+
+::: callout-tip
+## Especifica `col_types`
+Fijar los tipos al leer evita el problema de `id` numérico vs. texto mencionado en @sec-anatomia y hace explícito qué esperas del archivo.
+:::
+
+### Validación de las tablas {#sec-validar}
+
+Antes de dibujar, conviene verificar la consistencia. visNetwork **no avisa** cuando una arista apunta a un nodo inexistente: simplemente no la dibuja.
+
+```{r}
+#| label: validar
+#' Revisa la consistencia de tablas de nodos y aristas para visNetwork.
+#' Devuelve (invisiblemente) TRUE si no hay errores; emite avisos en otro caso.
+validar_red <- function(nodes, edges, dirigida = FALSE) {
+  ok <- TRUE
+  avisar <- function(...) { warning(..., call. = FALSE); ok <<- FALSE }
+
+  if (!"id" %in% names(nodes)) stop("`nodes` necesita una columna `id`.")
+  if (!all(c("from", "to") %in% names(edges)))
+    stop("`edges` necesita columnas `from` y `to`.")
+
+  if (anyNA(nodes$id)) avisar("Hay `id` faltantes (NA) en nodes.")
+  if (anyDuplicated(nodes$id))
+    avisar("IDs duplicados en nodes: ",
+           paste(unique(nodes$id[duplicated(nodes$id)]), collapse = ", "))
+
+  if (class(nodes$id)[1] != class(edges$from)[1] ||
+      class(nodes$id)[1] != class(edges$to)[1])
+    avisar("Tipos distintos: id es ", class(nodes$id)[1], ", from es ",
+           class(edges$from)[1], ", to es ", class(edges$to)[1], ".")
+
+  huerfanos <- setdiff(unique(c(edges$from, edges$to)), nodes$id)
+  if (length(huerfanos))
+    avisar("Aristas con extremos que no están en nodes: ",
+           paste(huerfanos, collapse = ", "))
+
+  if (any(edges$from == edges$to, na.rm = TRUE))
+    avisar(sum(edges$from == edges$to, na.rm = TRUE), " autolazo(s).")
+
+  # Duplicados: en no dirigidas, A–B y B–A son la misma arista.
+  clave <- if (dirigida) paste(edges$from, edges$to, sep = "->") else
+    paste(pmin(as.character(edges$from), as.character(edges$to)),
+          pmax(as.character(edges$from), as.character(edges$to)), sep = "--")
+  if (anyDuplicated(clave)) avisar(sum(duplicated(clave)), " arista(s) duplicada(s).")
+
+  aislados <- setdiff(nodes$id, c(edges$from, edges$to))
+  if (length(aislados))
+    message("Nodos aislados (no es un error): ", paste(aislados, collapse = ", "))
+
+  invisible(ok)
+}
+
+validar_red(nodes_csv, edges_csv)
+```
+
+Un ejemplo con errores deliberados:
+
+```{r}
+#| label: validar-errores
+#| warning: true
+malas <- bind_rows(edges_csv,
+                   tibble(from = "Clostridioides", to = "Bacteroides"),   # nodo inexistente
+                   tibble(from = "Alistipes", to = "Bacteroides"))        # duplicada (no dirigida)
+validar_red(nodes_csv, malas)
+```
+
+### Visualización
+
+```{r}
+#| label: viz-csv
+paleta_phylum <- c(Bacteroidota      = "#4C72B0",
+                   Bacillota         = "#DD8452",
+                   Pseudomonadota    = "#C44E52",
+                   Actinomycetota    = "#55A868",
+                   Verrucomicrobiota = "#8172B3")
+
+red_csv <- visNetwork(nodes_csv, edges_csv, width = "100%", height = "500px",
+                      main = "Red de coocurrencia (desde CSV)")
+for (ph in names(paleta_phylum)) {
+  red_csv <- red_csv %>% visGroups(groupname = ph, color = paleta_phylum[[ph]])
+}
+
+red_csv %>%
+  visNodes(shape = "dot", scaling = list(min = 10, max = 40),
+           font = list(face = "Georgia", size = 16)) %>%     # taxones en serif
+  visEdges(scaling = list(min = 1, max = 6), smooth = FALSE) %>%
+  visLegend(useGroups = TRUE, position = "right", width = 0.2, main = "Phylum",
+            addEdges = data.frame(label = c("ρ > 0", "ρ < 0"),
+                                  color = c("#2E7D32", "#C62828"),
+                                  dashes = c(FALSE, TRUE))) %>%
+  visLayout(randomSeed = 10) %>%
+  visOptions(highlightNearest = TRUE, nodesIdSelection = TRUE,
+             clickToUse = TRUE)
+```
+
+## Formato 2: sólo una lista de aristas
+
+Muy común: el análisis exporta sólo pares de nodos. La tabla de nodos se **deriva** de los extremos.
+
+```{r}
+#| label: solo-aristas
+solo_aristas <- aristas_csv %>% rename(from = origen, to = destino)
+
+nodes_deriv <- data.frame(id = sort(unique(c(solo_aristas$from,
+                                             solo_aristas$to)))) %>%
+  mutate(label = id)
+
+validar_red(nodes_deriv, solo_aristas)
+
+visNetwork(nodes_deriv, solo_aristas, width = "100%", height = "400px") %>%
+  visLayout(randomSeed = 10) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+Si después recibes metadatos de nodos, únelos con `left_join()`; los nodos sin metadatos quedarán con `NA`, y es buena idea asignarles un grupo explícito ("Sin asignar") en lugar de dejar que vis.js elija un color al azar.
+
+## Formato 3: matriz de adyacencia en un data frame
+
+Por ejemplo, una matriz de correlaciones exportada desde otro programa con los taxones como nombres de filas y columnas. Dos caminos equivalentes:
+
+```{r}
+#| label: matriz-adyacencia
+# Construimos una matriz simétrica de ejemplo a partir de las aristas anteriores
+taxa <- nodos_csv$taxon
+M <- matrix(0, length(taxa), length(taxa), dimnames = list(taxa, taxa))
+M[cbind(aristas_csv$origen, aristas_csv$destino)] <- aristas_csv$rho
+M <- M + t(M)
+df_matriz <- as.data.frame(M)   # así suele llegar: un data frame con rownames
+df_matriz[1:4, 1:4]
+```
+
+**Camino A — vía igraph** (recomendado si además quieres métricas):
+
+```{r}
+#| label: matriz-via-igraph
+g_mat <- graph_from_adjacency_matrix(as.matrix(df_matriz), mode = "undirected",
+                                     weighted = TRUE, diag = FALSE)
+# igraph guarda el valor en 'weight' (puede ser negativo: lo conservamos)
+dat_mat <- toVisNetworkData(g_mat)
+head(dat_mat$edges)
+```
+
+**Camino B — vía tidyr** (sin pasar por igraph):
+
+```{r}
+#| label: matriz-via-tidyr
+edges_mat <- df_matriz %>%
+  tibble::rownames_to_column("from") %>%
+  pivot_longer(-from, names_to = "to", values_to = "rho") %>%
+  filter(rho != 0, from < to)     # quita ceros y conserva sólo el triángulo superior
+
+nrow(edges_mat) == ecount(g_mat)
+```
+
+::: callout-note
+El filtro `from < to` compara cadenas en orden alfabético; es una manera compacta de quedarse con un solo representante de cada par en una matriz simétrica.
+:::
+
+## Formato 4: caso aplicado — red de coocurrencia de microbioma simulada {#sec-microbioma}
+
+Ahora un flujo completo, de una tabla de abundancias a una red interactiva. Simulamos **40 taxones en 80 muestras** con cuatro módulos latentes; dentro de cada módulo algunos taxones responden positivamente y otros negativamente al mismo factor, lo que genera correlaciones positivas y negativas conocidas.
+
+::: callout-warning
+## Sobre el método de inferencia
+Para mantener el foco en la visualización, aquí usamos correlación de Spearman sobre datos transformados con CLR y un umbral con corrección FDR. En análisis reales de microbioma, la composicionalidad y la escasez de datos justifican métodos específicos (SparCC, SPIEC-EASI, CCLasso, o las opciones de **NetCoMi**). Lo que sigue a partir de la tabla de aristas es idéntico sin importar el método de inferencia.
+:::
+
+### Simulación
+
+```{r}
+#| label: simular-microbioma
+#' Simula una tabla de conteos con estructura modular.
+#'
+#' Diseño: cada módulo tiene un factor latente z_m ~ N(0,1) por muestra.
+#' El log de la abundancia esperada del taxón i es mu_i + b_i * z_m(i) + ruido,
+#' con b_i positivo o negativo. Así, dos taxones del mismo módulo se
+#' correlacionan con signo sign(b_i * b_j), y taxones de módulos distintos
+#' quedan (aprox.) independientes.
+simular_microbioma <- function(n_taxa = 40, n_muestras = 80, n_modulos = 4,
+                               prop_negativos = 0.25, semilla = 2026) {
+  set.seed(semilla)
+  phyla <- c("Bacillota", "Bacteroidota", "Pseudomonadota",
+             "Actinomycetota", "Verrucomicrobiota")
+  modulo <- rep_len(seq_len(n_modulos), n_taxa)
+  b <- runif(n_taxa, 0.8, 1.6) *
+       ifelse(runif(n_taxa) < prop_negativos, -1, 1)
+  mu <- rnorm(n_taxa, mean = 3, sd = 1.2)           # abundancias base heterogéneas
+
+  Z <- matrix(rnorm(n_muestras * n_modulos), n_muestras, n_modulos)
+  log_lambda <- sapply(seq_len(n_taxa), function(i)
+    mu[i] + b[i] * Z[, modulo[i]] + rnorm(n_muestras, sd = 0.5))
+  conteos <- matrix(rpois(length(log_lambda), exp(log_lambda)),
+                    n_muestras, n_taxa)
+  colnames(conteos) <- sprintf("ASV_%02d", seq_len(n_taxa))
+  rownames(conteos) <- sprintf("M%02d", seq_len(n_muestras))
+
+  taxa <- data.frame(
+    id = colnames(conteos),
+    phylum = sample(phyla, n_taxa, replace = TRUE,
+                    prob = c(0.40, 0.30, 0.15, 0.10, 0.05)),
+    modulo_real = modulo,
+    stringsAsFactors = FALSE
+  )
+  list(conteos = conteos, taxa = taxa)
+}
+
+sim <- simular_microbioma()
+dim(sim$conteos)
+sim$conteos[1:5, 1:6]
+head(sim$taxa)
+```
+
+### De abundancias a tabla de aristas
+
+```{r}
+#| label: red-desde-correlacion
+#' Infiere una red de coocurrencia por correlación de Spearman sobre CLR.
+#'
+#' @param conteos matriz muestras x taxones.
+#' @param umbral_rho |rho| mínimo para conservar una arista.
+#' @param alfa FDR (Benjamini–Hochberg) máximo.
+#' @return data frame con from, to, rho, p, q.
+red_desde_correlacion <- function(conteos, umbral_rho = 0.5, alfa = 0.01) {
+  # CLR con pseudoconteo: reduce el sesgo composicional de usar proporciones
+  clr <- t(apply(log(conteos + 0.5), 1, function(x) x - mean(x)))
+  R <- cor(clr, method = "spearman")
+  n <- nrow(conteos)
+
+  sup <- which(upper.tri(R), arr.ind = TRUE)   # cada par una sola vez
+  rho <- R[sup]
+  # Aproximación t para la significancia de Spearman (adecuada con n = 80)
+  t_stat <- rho * sqrt((n - 2) / pmax(1 - rho^2, 1e-12))
+  p <- 2 * pt(-abs(t_stat), df = n - 2)
+  q <- p.adjust(p, method = "BH")
+
+  data.frame(from = colnames(R)[sup[, 1]],
+             to   = colnames(R)[sup[, 2]],
+             rho = rho, p = p, q = q) %>%
+    filter(abs(rho) >= umbral_rho, q <= alfa) %>%
+    arrange(desc(abs(rho)))
+}
+
+edges_mb <- red_desde_correlacion(sim$conteos, umbral_rho = 0.5, alfa = 0.01)
+nrow(edges_mb)
+table(signo = sign(edges_mb$rho))
+head(edges_mb)
+```
+
+### Tabla de nodos y métricas
+
+Para detectar módulos usamos **sólo las aristas positivas**: una asociación negativa no debería "atraer" a dos taxones al mismo módulo, y además Louvain requiere pesos no negativos.
+
+```{r}
+#| label: nodos-microbioma
+rel <- sim$conteos / rowSums(sim$conteos)
+
+g_mb <- graph_from_data_frame(edges_mb, directed = FALSE,
+                              vertices = sim$taxa)       # conserva aislados
+g_pos <- delete_edges(g_mb, E(g_mb)[rho <= 0])   # conserva todos los vértices
+
+set.seed(1)
+modulo_det <- membership(cluster_louvain(g_pos, weights = E(g_pos)$rho))
+
+nodes_mb <- sim$taxa %>%
+  mutate(
+    label       = id,
+    group       = phylum,
+    abund_media = colMeans(rel)[id],
+    value       = abund_media,
+    grado       = degree(g_mb)[id],
+    grado_pos   = degree(g_pos)[id],
+    grado_neg   = grado - grado_pos,
+    intermed    = betweenness(g_mb, weights = 1 / abs(E(g_mb)$rho),
+                              normalized = TRUE)[id],
+    modulo      = as.integer(modulo_det[id]),
+    title = sprintf(paste0("<b>%s</b><br>Phylum: %s<br>",
+                           "Abundancia media: %.2f%%<br>",
+                           "Grado: %d (+%d / −%d)<br>",
+                           "Intermediación: %.3f<br>",
+                           "Módulo detectado: %d · módulo real: %d"),
+                    id, phylum, 100 * abund_media, grado, grado_pos,
+                    grado_neg, intermed, modulo, modulo_real)
+  )
+
+edges_mb_vis <- edges_mb %>%
+  mutate(color  = ifelse(rho > 0, "#2E7D32", "#C62828"),
+         value  = abs(rho),
+         dashes = rho < 0,
+         title  = sprintf("%s — %s<br>&rho; = %.2f<br>q = %.1e",
+                          from, to, rho, q))
+
+validar_red(nodes_mb, edges_mb_vis)
+
+# ¿Recupera Louvain los módulos simulados?
+table(real = nodes_mb$modulo_real, detectado = nodes_mb$modulo)
+```
+
+### Visualización
+
+```{r}
+#| label: viz-microbioma
+red_mb <- visNetwork(nodes_mb, edges_mb_vis, width = "100%", height = "650px",
+                     main = "Red de coocurrencia simulada",
+                     submain = "Color = phylum · tamaño ∝ abundancia media · verde/rojo = asociación +/−")
+for (ph in names(paleta_phylum)) {
+  red_mb <- red_mb %>% visGroups(groupname = ph, color = paleta_phylum[[ph]])
+}
+
+red_mb <- red_mb %>%
+  visNodes(shape = "dot", scaling = list(min = 8, max = 40),
+           font = list(size = 14)) %>%
+  visEdges(scaling = list(min = 1, max = 6), smooth = FALSE,
+           color = list(highlight = "#000000")) %>%
+  visPhysics(solver = "forceAtlas2Based",
+             forceAtlas2Based = list(gravitationalConstant = -40,
+                                     avoidOverlap = 0.2),
+             stabilization = list(iterations = 300)) %>%
+  visLayout(randomSeed = 2026) %>%
+  visLegend(useGroups = TRUE, position = "right", width = 0.18,
+            main = "Phylum",
+            addEdges = data.frame(label = c("ρ > 0", "ρ < 0"),
+                                  color = c("#2E7D32", "#C62828"),
+                                  dashes = c(FALSE, TRUE))) %>%
+  visOptions(highlightNearest = list(enabled = TRUE, degree = 1, hover = TRUE),
+             nodesIdSelection = list(enabled = TRUE, main = "Selecciona un ASV"),
+             selectedBy = list(variable = "modulo", main = "Módulo",
+                               multiple = TRUE),
+             clickToUse = TRUE) %>%
+  visInteraction(navigationButtons = TRUE, hover = TRUE)
+
+red_mb
+```
+
+### Colorear por módulo en lugar de por phylum
+
+Es la misma red con otra codificación; sólo cambia la tabla de nodos. Fijamos coordenadas con un layout de igraph sobre la red **positiva** para que los módulos queden espacialmente agrupados.
+
+```{r}
+#| label: viz-microbioma-modulos
+set.seed(5)
+coords <- layout_with_fr(g_pos, weights = E(g_pos)$rho)
+rownames(coords) <- V(g_pos)$name
+
+nodes_mb_mod <- nodes_mb %>%
+  mutate(group = paste("Módulo", modulo),
+         x = coords[id, 1] * 120,   # vis.js trabaja en píxeles: re-escalamos
+         y = coords[id, 2] * 120)
+
+visNetwork(nodes_mb_mod, edges_mb_vis, width = "100%", height = "600px",
+           main = "Misma red, coloreada por módulo detectado") %>%
+  visNodes(shape = "dot", scaling = list(min = 8, max = 40)) %>%
+  visEdges(scaling = list(min = 1, max = 6), smooth = FALSE) %>%
+  visPhysics(enabled = FALSE) %>%   # respetamos las coordenadas de igraph
+  visLegend(position = "right", width = 0.18) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+::: callout-tip
+## `visIgraphLayout()` vs. columnas `x`, `y`
+`visIgraphLayout()` calcula el layout **sobre la red que dibujas**. Aquí queríamos un layout calculado sobre **otra** red (sólo aristas positivas), así que lo calculamos a mano y lo pasamos como columnas. Recuerda desactivar la física, o vis.js moverá los nodos.
+:::
+
+# Interactividad {#sec-interactividad}
+
+## `visOptions()`: resaltado y selección
+
+| Argumento | Qué hace |
+|-----------|----------|
+| `highlightNearest` | Al seleccionar un nodo, atenúa todo excepto sus vecinos. Lista con `degree` (orden de vecindad), `hover` (resaltar al pasar el ratón), `algorithm` (`"all"` o `"hierarchical"` para dirigidas), `labelOnly`. |
+| `nodesIdSelection` | Menú desplegable para elegir un nodo por `id`/`label`. |
+| `selectedBy` | Menú para filtrar por **cualquier columna** de `nodes`; con `multiple = TRUE`, valores separados por comas en la columna cuentan como varios grupos. |
+| `collapse` | Doble clic en un nodo colapsa sus descendientes en un *cluster*. |
+| `manipulation` | Barra de edición: agregar/borrar/editar nodos y aristas. |
+| `clickToUse` | La red sólo responde tras hacer clic sobre ella. |
+
+```{r}
+#| label: visoptions-completo
+visNetwork(nodes_km, edges_km, width = "100%", height = "500px") %>%
+  visNodes(scaling = list(min = 8, max = 40, label = list(enabled = FALSE))) %>%
+  visIgraphLayout(layout = "layout_with_fr", randomSeed = 1) %>%
+  visOptions(
+    highlightNearest = list(enabled = TRUE, degree = 2, hover = FALSE),
+    nodesIdSelection = list(enabled = TRUE, useLabels = TRUE,
+                            main = "Buscar miembro"),
+    selectedBy = list(variable = "group", main = "Filtrar comunidad"),
+    collapse = TRUE,
+    manipulation = TRUE,
+    clickToUse = TRUE
+  )
+```
+
+## `visInteraction()`: navegación
+
+```{r}
+#| label: visinteraction
+visNetwork(nodes_km, edges_km, width = "100%", height = "450px") %>%
+  visIgraphLayout(randomSeed = 1) %>%
+  visInteraction(
+    navigationButtons = TRUE,   # flechas y zoom en pantalla
+    keyboard = TRUE,            # navegar con el teclado (tras hacer clic)
+    hover = TRUE,
+    tooltipDelay = 100,         # ms antes de mostrar el tooltip
+    multiselect = TRUE,         # Ctrl/Cmd + clic para seleccionar varios
+    hideEdgesOnDrag = TRUE,     # acelera el arrastre en redes densas
+    dragNodes = TRUE, dragView = TRUE, zoomView = TRUE
+  ) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+## Eventos de JavaScript con `visEvents()`
+
+`visEvents()` asocia funciones de JavaScript a eventos de vis.js (`click`, `selectNode`, `deselectNode`, `hoverNode`, `doubleClick`, `stabilizationIterationsDone`, …). Dentro de la función, `this` es el objeto *network* de vis.js; `this.body.data.nodes.get(id)` devuelve la fila completa del nodo.
+
+En un HTML estático podemos escribir el resultado en un elemento de la página:
+
+```{=html}
+<div id="info-nodo" style="padding:8px;border:1px solid #ccc;border-radius:6px;
+     background:#f8f9fa;margin-bottom:8px;">Haz clic en un nodo de la red de abajo.</div>
+```
+
+```{r}
+#| label: visevents
+visNetwork(nodes_mb, edges_mb_vis, width = "100%", height = "500px") %>%
+  visNodes(shape = "dot", scaling = list(min = 8, max = 35)) %>%
+  visEdges(smooth = FALSE, scaling = list(min = 1, max = 5)) %>%
+  visLayout(randomSeed = 2026) %>%
+  visEvents(
+    selectNode = "function(params) {
+      var n = this.body.data.nodes.get(params.nodes[0]);
+      var vecinos = this.getConnectedNodes(params.nodes[0]);
+      document.getElementById('info-nodo').innerHTML =
+        '<b>' + n.id + '</b> · ' + n.phylum +
+        ' · grado = ' + n.grado + ' · vecinos: ' + vecinos.join(', ');
+    }",
+    deselectNode = "function(params) {
+      document.getElementById('info-nodo').innerHTML =
+        'Haz clic en un nodo de la red de abajo.';
+    }"
+  ) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+::: callout-note
+Las columnas extra de `nodes` (`phylum`, `grado`…) viajan al navegador y quedan accesibles desde JavaScript. Esto es útil, pero también significa que **todo** lo que pongas en `nodes` queda incrustado en el HTML: no incluyas datos sensibles.
+:::
+
+## *Clustering*: agrupar nodos
+
+```{r}
+#| label: clustering
+visNetwork(nodes_mb, edges_mb_vis, width = "100%", height = "500px",
+           main = "Doble clic sobre un cluster para expandirlo") %>%
+  visNodes(shape = "dot") %>%
+  visEdges(smooth = FALSE) %>%
+  visLayout(randomSeed = 2026) %>%
+  visClusteringByGroup(groups = c("Bacillota", "Bacteroidota"),
+                       label = "Phylum: ", shape = "database",
+                       scale_size = TRUE) %>%
+  visOptions(clickToUse = TRUE)
+```
+
+También existen `visClusteringByColor()`, `visClusteringByHubsize()` y `visClusteringByConnection()`. Para redes grandes, colapsar por grupos es una forma eficaz de presentar primero la estructura de alto nivel.
+
+## Exportar y guardar
+
+`visExport()` añade un botón para descargar la red como PNG/JPEG/PDF **tal como se ve** (incluyendo el zoom y las posiciones actuales):
+
+```{r}
+#| label: visexport
+red_mb %>%
+  visExport(type = "png", name = "red_microbioma",
+            label = "Descargar PNG", float = "left",
+            style = "background:#2E4057;color:white;border:none;padding:6px 12px;border-radius:4px;")
+```
+
+Para guardar la red como un HTML independiente (para compartirla por correo o subirla a un repositorio):
+
+```{r}
+#| label: vissave
+#| eval: false
+visSave(red_mb, file = "red_microbioma.html", selfcontained = TRUE,
+        background = "white")
+```
+
+# visNetwork en Shiny {#sec-shiny}
+
+En Shiny, visNetwork aporta dos cosas extra:
+
+1. **Entradas automáticas**: con `nodesIdSelection = TRUE`, el nodo seleccionado llega a `input$<outputId>_selected`; con `selectedBy`, a `input$<outputId>_selectedBy`. Con `visEvents()` y `Shiny.setInputValue()` puedes enviar cualquier evento a R.
+2. **`visNetworkProxy()`**: modifica una red ya dibujada **sin volver a renderizarla** (cambiar colores, enfocar un nodo, apagar la física…). Esto conserva las posiciones y es mucho más rápido.
+
+Primero guardamos las funciones de simulación e inferencia en un archivo para reutilizarlas en la app:
+
+```{r}
+#| label: guardar-funciones
+#| eval: false
+dump(c("simular_microbioma", "red_desde_correlacion"),
+     file = "funciones_red.R")
+```
+
+Luego, en la misma carpeta, crea `app.R`:
+
+```{r}
+#| label: shiny-app
+#| eval: false
+# app.R ---------------------------------------------------------------------
+library(shiny)
+library(visNetwork)
+library(igraph)
+library(dplyr)
+
+source("funciones_red.R")   # simular_microbioma(), red_desde_correlacion()
+
+paleta_phylum <- c(Bacteroidota = "#4C72B0", Bacillota = "#DD8452",
+                   Pseudomonadota = "#C44E52", Actinomycetota = "#55A868",
+                   Verrucomicrobiota = "#8172B3")
+paleta_modulo <- c("#1B9E77", "#D95F02", "#7570B3", "#E7298A",
+                   "#66A61E", "#E6AB02", "#A6761D", "#666666")
+
+# Los datos se simulan una sola vez al iniciar la app (no dependen del usuario)
+sim <- simular_microbioma()
+rel <- sim$conteos / rowSums(sim$conteos)
+
+ui <- fluidPage(
+  titlePanel("Explorador de red de coocurrencia"),
+  sidebarLayout(
+    sidebarPanel(
+      width = 3,
+      sliderInput("umbral", "|ρ| mínimo", min = 0.3, max = 0.9,
+                  value = 0.5, step = 0.05),
+      radioButtons("color_por", "Colorear nodos por",
+                   choices = c("Phylum" = "phylum", "Módulo" = "modulo")),
+      checkboxInput("fisica", "Física activa", value = TRUE),
+      checkboxInput("negativas", "Mostrar asociaciones negativas", value = TRUE),
+      actionButton("enfocar", "Enfocar nodo seleccionado"),
+      hr(),
+      h4("Nodo seleccionado"),
+      tableOutput("info_nodo"),
+      hr(),
+      textOutput("resumen")
+    ),
+    mainPanel(width = 9, visNetworkOutput("red", height = "700px"))
+  )
+)
+
+server <- function(input, output, session) {
+
+  # 1) Datos de la red: dependen sólo del umbral ----------------------------
+  datos <- reactive({
+    edges <- red_desde_correlacion(sim$conteos, umbral_rho = input$umbral)
+    g   <- graph_from_data_frame(edges, directed = FALSE, vertices = sim$taxa)
+    gp  <- delete_edges(g, E(g)[rho <= 0])
+    set.seed(1)
+    mod <- if (ecount(gp) > 0)
+      membership(cluster_louvain(gp, weights = E(gp)$rho)) else
+      setNames(seq_len(vcount(gp)), V(gp)$name)
+
+    nodes <- sim$taxa %>%
+      mutate(label = id, group = phylum,
+             value = colMeans(rel)[id],
+             grado = degree(g)[id],
+             modulo = as.integer(mod[id]),
+             title = sprintf("<b>%s</b><br>%s<br>Grado: %d<br>Módulo: %d",
+                             id, phylum, grado, modulo))
+    edges <- edges %>%
+      mutate(id = paste(from, to, sep = "--"),   # ids de arista para el proxy
+             color = ifelse(rho > 0, "#2E7D32", "#C62828"),
+             value = abs(rho), dashes = rho < 0,
+             title = sprintf("ρ = %.2f", rho))
+    list(nodes = nodes, edges = edges)
+  })
+
+  # 2) Render: sólo se vuelve a dibujar si cambia el umbral -----------------
+  #    color_por, fisica y negativas se leen con isolate() y luego se
+  #    actualizan con el proxy, para no perder posiciones ni re-estabilizar.
+  output$red <- renderVisNetwork({
+    d <- datos()
+    red <- visNetwork(d$nodes, d$edges) %>%
+      visNodes(shape = "dot", scaling = list(min = 8, max = 40)) %>%
+      visEdges(smooth = FALSE, scaling = list(min = 1, max = 6)) %>%
+      visPhysics(solver = "forceAtlas2Based",
+                 enabled = isolate(input$fisica),
+                 stabilization = list(iterations = 300)) %>%
+      visLayout(randomSeed = 2026) %>%
+      visOptions(highlightNearest = TRUE,
+                 nodesIdSelection = TRUE) %>%   # → input$red_selected
+      visInteraction(navigationButtons = TRUE)
+    for (ph in names(paleta_phylum))
+      red <- red %>% visGroups(groupname = ph, color = paleta_phylum[[ph]])
+    red
+  })
+
+  # 3) Proxy: recolorear sin re-renderizar ----------------------------------
+  observe({
+    d <- datos()
+    colores <- if (input$color_por == "phylum") {
+      paleta_phylum[d$nodes$phylum]
+    } else {
+      paleta_modulo[(d$nodes$modulo - 1) %% length(paleta_modulo) + 1]
+    }
+    visNetworkProxy("red") %>%
+      visUpdateNodes(nodes = data.frame(id = d$nodes$id,
+                                        color = unname(colores)))
+  })
+
+  # 4) Proxy: encender/apagar la física -------------------------------------
+  observeEvent(input$fisica, {
+    visNetworkProxy("red") %>% visPhysics(enabled = input$fisica)
+  }, ignoreInit = TRUE)
+
+  # 5) Proxy: ocultar/mostrar aristas negativas -----------------------------
+  observe({
+    d <- datos()
+    visNetworkProxy("red") %>%
+      visUpdateEdges(edges = data.frame(
+        id = d$edges$id,
+        hidden = !input$negativas & d$edges$rho < 0))
+  })
+
+  # 6) Proxy: enfocar el nodo seleccionado ----------------------------------
+  observeEvent(input$enfocar, {
+    req(input$red_selected)
+    visNetworkProxy("red") %>%
+      visFocus(id = input$red_selected, scale = 1.5,
+               animation = list(duration = 800, easingFunction = "easeInOutQuad"))
+  })
+
+  # 7) Información del nodo seleccionado ------------------------------------
+  output$info_nodo <- renderTable({
+    req(input$red_selected)
+    datos()$nodes %>%
+      filter(id == input$red_selected) %>%
+      transmute(ASV = id, Phylum = phylum,
+                `Abund. (%)` = round(100 * value, 2),
+                Grado = grado, `Módulo` = modulo)
+  })
+
+  output$resumen <- renderText({
+    d <- datos()
+    sprintf("%d aristas (%d positivas, %d negativas)",
+            nrow(d$edges), sum(d$edges$rho > 0), sum(d$edges$rho < 0))
+  })
+}
+
+shinyApp(ui, server)
+```
+
+::: callout-tip
+## Claves de diseño de la app
+- **Separar datos y render**: `datos()` es el único `reactive` costoso; `renderVisNetwork()` depende sólo de él.
+- **`isolate()` + proxy**: las entradas que sólo cambian la apariencia no deben forzar un nuevo render (que reiniciaría la simulación física y las posiciones). Se leen con `isolate()` al dibujar y se aplican después con `visNetworkProxy()`.
+- **Ids de arista**: `visUpdateEdges()` necesita una columna `id` en `edges` para saber qué arista modificar.
+- Otras funciones de proxy útiles: `visSelectNodes()`, `visRemoveNodes()`, `visRemoveEdges()`, `visFit()`, `visMoveNode()`, `visGetPositions()` (devuelve posiciones a `input$red_positions`) y `visNearestNodes()`.
+:::
+
+Para enviar a R eventos arbitrarios (por ejemplo, doble clic) usa `visEvents()` con `Shiny.setInputValue()`:
+
+```{r}
+#| label: shiny-eventos
+#| eval: false
+visNetwork(nodes, edges) %>%
+  visEvents(doubleClick = "function(params) {
+    Shiny.setInputValue('doble_clic', params.nodes, {priority: 'event'});
+  }")
+# En el servidor:
+# observeEvent(input$doble_clic, { print(input$doble_clic) })
+```
+
+# Rendimiento y buenas prácticas {#sec-buenas-practicas}
+
+**Redes grandes (cientos a miles de nodos).** El cuello de botella es la simulación física en el navegador. En orden de impacto:
+
+1. Calcula el layout en R (`visIgraphLayout()`; para miles de nodos, `layout_with_drl` o `layout_with_fr` con `niter` bajo) y desactiva la física.
+2. Usa aristas rectas: `visEdges(smooth = FALSE)`.
+3. `visInteraction(hideEdgesOnDrag = TRUE, hideEdgesOnZoom = TRUE)`.
+4. Evita sombras, etiquetas en aristas y formas tipo `icon`/`image`.
+5. Considera filtrar (umbral más estricto, componente gigante) o mostrar primero una vista colapsada con `visClusteringByGroup()`.
+
+```{r}
+#| label: red-grande
+set.seed(10)
+g_grande <- sample_pa(1500, power = 1.1, m = 2, directed = FALSE)  # libre de escala
+V(g_grande)$name <- as.character(seq_len(vcount(g_grande)))
+dat_g <- toVisNetworkData(g_grande)
+dat_g$nodes$value <- degree(g_grande)[dat_g$nodes$id]
+
+visNetwork(dat_g$nodes, dat_g$edges, width = "100%", height = "550px",
+           main = "1500 nodos con layout precalculado") %>%
+  visNodes(shape = "dot", scaling = list(min = 3, max = 30),
+           font = list(size = 0)) %>%       # sin etiquetas visibles
+  visEdges(smooth = FALSE, color = list(color = "#C9CED6", opacity = 0.4)) %>%
+  visIgraphLayout(layout = "layout_with_drl", randomSeed = 10) %>%
+  visInteraction(hideEdgesOnDrag = TRUE, hideEdgesOnZoom = TRUE) %>%
+  visOptions(highlightNearest = list(enabled = TRUE, degree = 1),
+             clickToUse = TRUE)
+```
+
+**Reproducibilidad.**
+
+- Fija `visLayout(randomSeed = …)` cuando uses física y `randomSeed` en `visIgraphLayout()`.
+- Fija `set.seed()` antes de algoritmos estocásticos de igraph (Louvain, Leiden, layouts).
+- Guarda las tablas `nodes` y `edges` finales (`write_csv()`): son la representación completa y legible de la figura.
+
+**Codificación visual.**
+
+- Una variable por canal: color = categoría, tamaño = magnitud, forma = segunda categoría con pocos niveles, estilo de línea = signo. Más de eso satura.
+- Usa paletas aptas para daltonismo y no confíes **sólo** en verde/rojo para el signo: el punteado (`dashes`) añade un canal redundante.
+- Explica cada canal en la leyenda o en `submain`.
+
+**Documentos Quarto.**
+
+- `embed-resources: true` produce un único HTML autocontenido (incluyendo vis.js); es cómodo para compartir pero el archivo crece con cada red.
+- `clickToUse = TRUE` evita que las redes capturen el *scroll* de la página.
+- Las redes no aparecen en salidas PDF/Word: para esos formatos exporta una imagen estática (con `visExport()` o con `webshot2::webshot()` sobre el HTML de `visSave()`), o dibuja la versión estática con `ggraph`.
+
+# Ejercicios {#sec-ejercicios}
+
+1. **igraph → visNetwork.** Con `UKfaculty`, calcula PageRank (`page_rank()`), mapea el resultado a `value` y colorea por escuela con `visGroups()`. ¿Coinciden los nodos con mayor PageRank con los de mayor grado de entrada?
+2. **Data frame → visNetwork.** Modifica `red_desde_correlacion()` para devolver también el número de muestras donde ambos taxones están presentes (coocurrencia de presencia) y úsalo como `label` de la arista.
+3. **Atributos.** En la red simulada, compara los módulos detectados con `modulo_real` usando `compare(..., method = "nmi")` para umbrales de |ρ| entre 0.3 y 0.8. Grafica la NMI frente al umbral. ¿Qué umbral recupera mejor la estructura?
+4. **Interactividad.** Añade un `visEvents(hoverNode = …)` que muestre en el recuadro `#info-nodo` la abundancia media del taxón al pasar el ratón.
+5. **Shiny.** Agrega a la app un `selectInput` para elegir la métrica que define el tamaño del nodo (abundancia, grado, intermediación) y actualízala con `visUpdateNodes()` sin re-renderizar.
+
 
 
 ## Redes con `networkD3`
@@ -101,3 +1640,1342 @@ visNetwork(nodes, edges, width = "100%") %>%
 ```
 
 En este ejemplo, hemos asignado etiquetas a los nodos, agrupado los nodos en categorías (X, Y, Z) y asignado un valor que podría representar el grado o cualquier otra métrica. Además, hemos personalizado los colores de los nodos y enlaces, y habilitado opciones interactivas como resaltar el nodo más cercano al pasar el mouse y permitir la selección de nodos por su ID.
+
+
+# Introducción a networkD3 {#sec-intro}
+
+[networkD3](https://christophergandrud.github.io/networkD3/) es una librería de R que crea visualizaciones interactivas de redes con la biblioteca de JavaScript **D3.js**, a través de `htmlwidgets`. Igual que visNetwork, sus gráficos funcionan en la consola de RStudio, en documentos Quarto/R Markdown en HTML y en Shiny.
+
+Su punto fuerte no es tanto la red "de nodos y aristas" (donde visNetwork es más completo), sino la **variedad de tipos de diagrama**:
+
+| Función | Tipo de diagrama | Entrada |
+|---------|------------------|---------|
+| `simpleNetwork()` | Red de fuerzas mínima | Un data frame de 2 columnas (origen, destino) con **nombres** |
+| `forceNetwork()` | Red de fuerzas con grupos, tamaños y grosores | Dos data frames: `Links` y `Nodes` (índices **base 0**) |
+| `sankeyNetwork()` | Diagrama de Sankey (flujos) | `Links` con `value` y `Nodes` |
+| `radialNetwork()` / `diagonalNetwork()` | Árbol radial / árbol horizontal | Lista anidada `name` / `children` |
+| `dendroNetwork()` | Dendrograma interactivo | Objeto `hclust` |
+| `chordNetwork()` | Diagrama de cuerdas | Matriz cuadrada |
+
+Este tutorial sigue la misma estructura que el de **visNetwork**, para que puedas comparar:
+
+1. Anatomía de una red en networkD3 (y su gran trampa: los índices base 0).
+2. Estética de `forceNetwork()`.
+3. Otros tipos de diagrama: Sankey, árboles, dendrogramas y cuerdas.
+4. **De igraph a networkD3** (y de regreso).
+5. Atributos de red: centralidades y comunidades mapeadas a tamaño y color, con *tooltips*.
+6. **Cargar una red desde data frames** y el caso aplicado de microbioma.
+7. Interactividad: `clickAction`, `htmlwidgets::onRender()` y resaltado de vecinos.
+8. networkD3 dentro de **Shiny**.
+9. Exportación, buenas prácticas y comparación con visNetwork.
+
+::: callout-note
+## Datos usados
+Como en el tutorial de visNetwork: el club de karate de Zachary y `UKfaculty` (paquete **igraphdata**) para los conceptos, y una **red de coocurrencia de microbioma simulada** para los ejemplos aplicados.
+:::
+
+## Paquetes {#sec-paquetes}
+
+
+
+```{r}
+#| label: cargar-paquetes_2
+library(networkD3)   # visualización con D3.js
+library(igraph)      # análisis de redes
+library(igraphdata)  # redes de ejemplo
+library(htmlwidgets) # onRender(), saveWidget(); JS() también lo exporta networkD3
+library(dplyr)
+library(tidyr)
+library(readr)
+
+packageVersion("networkD3")
+```
+
+## Un primer ejemplo
+
+```{r}
+#| label: primer-ejemplo
+karate0 <- make_graph("Zachary")          # versión sin atributos, incluida en igraph
+wc <- cluster_walktrap(karate0)
+members <- membership(wc)
+
+# Convertir a un objeto adecuado para networkD3
+karate_d3 <- igraph_to_networkD3(karate0, group = members)
+
+# Red de fuerzas
+forceNetwork(Links = karate_d3$links, Nodes = karate_d3$nodes,
+             Source = "source", Target = "target",
+             NodeID = "name", Group = "group",
+             opacity = 0.9, zoom = TRUE)
+```
+
+Pasa el ratón sobre un nodo para ver su etiqueta y arrastra los nodos para ver la simulación de fuerzas. En el resto del tutorial vemos qué hace cada argumento y cómo controlarlos.
+
+# Anatomía de una red en networkD3 {#sec-anatomia}
+
+Como cualquier red, `forceNetwork()` requiere dos elementos:
+
+- **Nodos** (`Nodes`): un data frame con una columna de identificador/etiqueta (`NodeID`) y una de grupo (`Group`), más opcionalmente una de tamaño (`Nodesize`).
+- **Enlaces** (`Links`): un data frame con el origen (`Source`), el destino (`Target`) y opcionalmente un peso (`Value`).
+
+A diferencia de visNetwork, los argumentos `Source`, `Target`, `NodeID`, `Group`, `Value` y `Nodesize` reciben **nombres de columnas** (como texto), no los vectores.
+
+::: callout-important
+## La regla de oro: índices base 0 y orden de filas
+En `forceNetwork()` y `sankeyNetwork()`, `Source` y `Target` **no son identificadores**: son **posiciones de fila** en `Nodes`, **contando desde 0** (convención de JavaScript). El enlace `source = 0, target = 3` une la *primera* y la *cuarta* fila de `Nodes`.
+
+Consecuencias:
+
+- Si reordenas o filtras `Nodes` después de construir `Links`, la red queda mal **sin ningún aviso**.
+- Si usas índices base 1 (como en R), cada enlace apunta al nodo siguiente, y el último índice no existe, lo que suele dejar el gráfico **en blanco**.
+- Los enlaces deben ser **numéricos**: si `source` es texto o factor, el gráfico tampoco se dibuja.
+:::
+
+## `simpleNetwork()`: la ruta más corta
+
+`simpleNetwork()` es la excepción: acepta un data frame cuyas dos primeras columnas contienen **nombres** de nodos, sin tabla de nodos ni índices.
+
+```{r}
+#| label: simple-network
+enlaces_simples <- data.frame(
+  origen  = c("A", "A", "B", "C", "C", "D"),
+  destino = c("B", "C", "D", "D", "E", "E")
+)
+
+simpleNetwork(enlaces_simples, height = "300px", width = "100%",
+              fontSize = 16, nodeColour = "#4C72B0", linkColour = "#9AA5B1",
+              opacity = 0.9, zoom = TRUE)
+```
+
+Es útil para mirar rápido una lista de aristas, pero no permite grupos, tamaños ni grosores.
+
+## `forceNetwork()` mínimo
+
+```{r}
+#| label: force-minimo
+nodes <- data.frame(name  = c("A", "B", "C", "D", "E"),
+                    group = 1)
+links <- data.frame(source = c(0, 0, 1, 2, 2, 3),   # base 0: 0 = "A"
+                    target = c(1, 2, 3, 3, 4, 4),
+                    value  = 1)
+
+forceNetwork(Links = links, Nodes = nodes,
+             Source = "source", Target = "target", Value = "value",
+             NodeID = "name", Group = "group",
+             fontSize = 16, opacity = 0.9, opacityNoHover = 1,
+             height = 300, width = 600)
+```
+
+## Convertir identificadores a índices base 0
+
+En la práctica casi nunca tienes índices, sino identificadores. La conversión se hace con `match()`, que devuelve la posición de cada identificador en la tabla de nodos:
+
+```{r}
+#| label: match-base0
+links_ids <- data.frame(from = c("A", "A", "B", "C", "C", "D"),
+                        to   = c("B", "C", "D", "D", "E", "E"))
+
+links_idx <- links_ids %>%
+  mutate(source = match(from, nodes$name) - 1L,   # - 1 → base 0
+         target = match(to,   nodes$name) - 1L)
+links_idx
+```
+
+En @sec-dataframes convertimos esta idea en una función con validación.
+
+# Estética de `forceNetwork()` {#sec-estetica}
+
+`forceNetwork()` tiene menos opciones que visNetwork y todas se pasan como argumentos de la misma función (no hay funciones encadenadas). Las principales son:
+
+| Argumento | Qué controla |
+|-----------|--------------|
+| `colourScale` | Escala de colores de D3 para los grupos (código JS con `JS()`). |
+| `Nodesize` + `radiusCalculation` | Columna con la magnitud del nodo y la fórmula JS que la convierte en radio. |
+| `Value` + `linkWidth` | Columna con el peso del enlace y la fórmula JS para el grosor. |
+| `linkColour` | Un color, o un **vector** con un color por enlace. |
+| `linkDistance`, `charge` | Longitud de los resortes y repulsión entre nodos (negativa = repulsión). |
+| `fontSize`, `fontFamily` | Etiquetas de nodos. |
+| `opacity`, `opacityNoHover` | Opacidad de los nodos y de las etiquetas cuando no hay ratón encima (0 = ocultas, 1 = siempre visibles). |
+| `legend`, `zoom`, `bounded`, `arrows` | Leyenda de grupos, *zoom* con rueda/arrastre, confinar la red al recuadro, flechas en redes dirigidas. |
+
+Construimos una red de juguete como la del tutorial de visNetwork:
+
+```{r}
+#| label: datos-juguete_2
+set.seed(123)
+nodes_j <- data.frame(
+  name  = paste0("N", 1:12),
+  group = rep(c("Bacteria", "Hongo", "Virus"), each = 4),
+  size  = round(runif(12, 1, 10), 1)
+)
+links_j <- data.frame(
+  source = c(1, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10, 11, 2, 6) - 1,  # base 0
+  target = c(2, 3, 4, 4, 5, 6, 7, 8, 8, 9, 10, 11, 12, 9, 12) - 1,
+  value  = round(runif(15, 0.1, 1), 2)
+)
+```
+
+## Colores de grupo
+
+Por defecto se usa `d3.schemeCategory20`. Para fijar colores conviene construir la escala a partir de una paleta con nombres. Escribimos una pequeña función para no tener que escribir JavaScript a mano cada vez:
+
+```{r}
+#| label: escala-colores
+#' Construye una escala ordinal de D3 a partir de una paleta con nombres.
+#' Diseño: el dominio son los NOMBRES de los grupos (no su posición), así
+#' que cada grupo recibe siempre el mismo color aunque cambie el orden de
+#' aparición en los datos o falte algún grupo.
+escala_d3 <- function(paleta) {
+  JS(sprintf("d3.scaleOrdinal().domain(%s).range(%s);",
+             jsonlite::toJSON(names(paleta)),
+             jsonlite::toJSON(unname(paleta))))
+}
+
+paleta_grupos <- c(Bacteria = "#4C72B0", Hongo = "#DD8452", Virus = "#55A868")
+escala_d3(paleta_grupos)
+```
+
+```{r}
+#| label: colores-grupo
+forceNetwork(Links = links_j, Nodes = nodes_j,
+             Source = "source", Target = "target", Value = "value",
+             NodeID = "name", Group = "group",
+             colourScale = escala_d3(paleta_grupos),
+             legend = TRUE, opacity = 0.95, opacityNoHover = 1,
+             fontSize = 14, zoom = TRUE, height = 400, width = "100%")
+```
+
+::: callout-note
+## Versión de D3
+networkD3 ≥ 0.4 usa **D3 v4**, cuya sintaxis es `d3.scaleOrdinal()` y `d3.schemeCategory10`. En ejemplos antiguos verás `d3.scale.category20()` (D3 v3), que ya no funciona.
+:::
+
+## Tamaño de nodos
+
+`Nodesize` indica la columna y `radiusCalculation` la fórmula (JavaScript) que se aplica a `d.nodesize`. La predeterminada es `Math.sqrt(d.nodesize) + 6`: la raíz cuadrada hace que el **área** (no el radio) sea proporcional a la variable, que es lo perceptualmente correcto.
+
+```{r}
+#| label: tamano-nodos
+forceNetwork(Links = links_j, Nodes = nodes_j,
+             Source = "source", Target = "target", Value = "value",
+             NodeID = "name", Group = "group", Nodesize = "size",
+             radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+             colourScale = escala_d3(paleta_grupos),
+             legend = TRUE, opacity = 0.95, opacityNoHover = 1,
+             fontSize = 14, zoom = TRUE, height = 400, width = "100%")
+```
+
+## Enlaces: grosor, color y distancia
+
+```{r}
+#| label: enlaces
+color_enlace <- ifelse(links_j$value > 0.5, "#D1495B", "#B0B7C3")  # un color por enlace
+
+forceNetwork(Links = links_j, Nodes = nodes_j,
+             Source = "source", Target = "target", Value = "value",
+             NodeID = "name", Group = "group", Nodesize = "size",
+             radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+             linkWidth  = JS("function(d) { return 1 + 6 * d.value; }"),
+             linkColour = color_enlace,
+             # enlaces fuertes más cortos: los nodos muy asociados quedan juntos
+             linkDistance = JS("function(d) { return 40 + 100 * (1 - d.value); }"),
+             charge = -120,
+             colourScale = escala_d3(paleta_grupos),
+             legend = TRUE, opacity = 0.95, opacityNoHover = 1,
+             fontSize = 14, zoom = TRUE, height = 400, width = "100%")
+```
+
+::: callout-warning
+## `linkColour` vectorial y el orden de `Links`
+El vector de colores se asigna **en el orden de las filas de `Links`**. Si filtras o reordenas `Links`, recalcula el vector a partir de la tabla final (lo más seguro es guardarlo como columna y pasar `links$color`).
+:::
+
+## Física: `charge` y `linkDistance`
+
+- `charge` más negativo separa más los nodos (útil en redes densas).
+- `linkDistance` fija la longitud "natural" de los enlaces; puede ser un número o una función de `d` (el enlace).
+- `bounded = TRUE` impide que los nodos salgan del recuadro (útil con redes que tienen componentes desconectados, que tienden a "escaparse").
+
+A diferencia de visNetwork, **no hay layouts fijos ni jerárquicos** en `forceNetwork()`: la posición siempre la decide la simulación de fuerzas en el navegador, y cambia en cada render. Para estructuras jerárquicas se usan las funciones de árbol de @sec-otros.
+
+# Otros tipos de diagrama {#sec-otros}
+
+## Diagramas de Sankey
+
+Un Sankey representa **flujos** entre categorías: el grosor de cada banda es proporcional a `value`. Ejemplo: cómo se reparte la abundancia relativa de una comunidad intestinal de juguete de phylum a clase y a género.
+
+```{r}
+#| label: sankey-datos
+comunidad <- tibble::tribble(
+  ~phylum,            ~clase,                 ~genero,            ~abund,
+  "Bacillota",        "Clostridia",           "Faecalibacterium",  11.0,
+  "Bacillota",        "Clostridia",           "Roseburia",          4.0,
+  "Bacillota",        "Clostridia",           "Ruminococcus",       3.5,
+  "Bacillota",        "Bacilli",              "Lactobacillus",      0.8,
+  "Bacillota",        "Bacilli",              "Streptococcus",      1.2,
+  "Bacteroidota",     "Bacteroidia",          "Bacteroides",       18.0,
+  "Bacteroidota",     "Bacteroidia",          "Prevotella",         9.0,
+  "Bacteroidota",     "Bacteroidia",          "Alistipes",          3.0,
+  "Pseudomonadota",   "Gammaproteobacteria",  "Escherichia",        1.5,
+  "Pseudomonadota",   "Gammaproteobacteria",  "Klebsiella",         0.4,
+  "Actinomycetota",   "Actinomycetes",        "Bifidobacterium",    5.0,
+  "Verrucomicrobiota","Verrucomicrobiae",     "Akkermansia",        2.0
+)
+```
+
+Un Sankey también necesita `Links` (base 0) y `Nodes`. Escribimos una función que convierte una tabla jerárquica de varias columnas en esas dos tablas:
+
+```{r}
+#| label: funcion-sankey
+#' Tabla jerárquica (una columna por nivel) → Links/Nodes para sankeyNetwork().
+#'
+#' @param df data frame.
+#' @param niveles nombres de las columnas, del nivel más general al más fino.
+#' @param valor columna numérica a sumar en cada flujo.
+#' @param grupo columna usada para colorear nodos y enlaces (p. ej. phylum).
+tabla_a_sankey <- function(df, niveles, valor, grupo = niveles[1]) {
+  # Un bloque de enlaces por cada par de niveles consecutivos
+  links <- bind_rows(lapply(seq_len(length(niveles) - 1), function(i) {
+    df %>%
+      group_by(origen  = .data[[niveles[i]]],
+               destino = .data[[niveles[i + 1]]],
+               grupo   = .data[[grupo]]) %>%
+      summarise(value = sum(.data[[valor]]), .groups = "drop")
+  }))
+  # Nodos: todos los nombres que aparecen, con el grupo al que pertenecen.
+  # (Se asume que un mismo nombre no aparece en dos niveles distintos.)
+  nodes <- bind_rows(
+    distinct(links, name = origen,  grupo),
+    distinct(links, name = destino, grupo)
+  ) %>% distinct(name, .keep_all = TRUE)
+
+  links <- links %>%
+    mutate(source = match(origen,  nodes$name) - 1L,
+           target = match(destino, nodes$name) - 1L)
+  stopifnot(!anyNA(links$source), !anyNA(links$target))
+  list(links = as.data.frame(links), nodes = as.data.frame(nodes))
+}
+
+sk <- tabla_a_sankey(comunidad, c("phylum", "clase", "genero"),
+                     valor = "abund", grupo = "phylum")
+head(sk$links)
+head(sk$nodes)
+```
+
+```{r}
+#| label: sankey
+paleta_phylum <- c(Bacteroidota      = "#4C72B0",
+                   Bacillota         = "#DD8452",
+                   Pseudomonadota    = "#C44E52",
+                   Actinomycetota    = "#55A868",
+                   Verrucomicrobiota = "#8172B3")
+
+sankeyNetwork(Links = sk$links, Nodes = sk$nodes,
+              Source = "source", Target = "target", Value = "value",
+              NodeID = "name",
+              NodeGroup = "grupo",   # color de los nodos
+              LinkGroup = "grupo",   # color de las bandas
+              colourScale = escala_d3(paleta_phylum),
+              units = "%", fontSize = 13, nodeWidth = 20, nodePadding = 12,
+              sinksRight = TRUE, height = 450, width = "100%")
+```
+
+Pasa el ratón por las bandas para ver el valor de cada flujo; puedes arrastrar los nodos verticalmente para desenredar el diagrama.
+
+## Árboles: `radialNetwork()` y `diagonalNetwork()`
+
+Estas funciones reciben una **lista anidada** donde cada nodo tiene `name` y, si no es hoja, `children` (una lista sin nombres de nodos hijos). Es la estructura JSON que espera D3.
+
+Lo habitual es tener la jerarquía como tabla de aristas padre → hijo. Esta función recursiva la convierte en lista anidada:
+
+```{r}
+#| label: arbol-funcion
+#' Lista de aristas padre → hijo → lista anidada name/children para D3.
+#' Diseño: recursión desde la raíz; cada llamada busca los hijos directos.
+#' Se detiene en las hojas. No admite ciclos (una jerarquía no debería tenerlos).
+aristas_a_arbol <- function(aristas, raiz = NULL, from = "from", to = "to") {
+  if (is.null(raiz)) {
+    raiz <- setdiff(aristas[[from]], aristas[[to]])     # nodo sin padre
+    if (length(raiz) != 1) stop("Se esperaba una sola raíz; hay: ",
+                                paste(raiz, collapse = ", "))
+  }
+  construir <- function(nodo) {
+    hijos <- aristas[[to]][aristas[[from]] == nodo]
+    if (length(hijos) == 0) return(list(name = nodo))
+    list(name = nodo, children = unname(lapply(hijos, construir)))
+  }
+  construir(raiz)
+}
+
+# Usamos la tabla de comunidad para construir las aristas de la taxonomía
+taxo <- bind_rows(
+  distinct(comunidad, from = "Bacteria", to = phylum),
+  distinct(comunidad, from = phylum, to = clase),
+  distinct(comunidad, from = clase,  to = genero)
+)
+arbol <- aristas_a_arbol(taxo)
+str(arbol, max.level = 3)
+```
+
+```{r}
+#| label: radial
+radialNetwork(arbol, height = 550, width = 550, fontSize = 12,
+              linkColour = "#B0B7C3", nodeColour = "#F2C14E",
+              nodeStroke = "#8C6D1F", textColour = "#222222", opacity = 0.95)
+```
+
+```{r}
+#| label: diagonal
+diagonalNetwork(arbol, height = 450, width = 800, fontSize = 13,
+                linkColour = "#B0B7C3", nodeColour = "#DDE6F0",
+                nodeStroke = "#4C72B0", textColour = "#222222", opacity = 0.95)
+```
+
+::: callout-tip
+Si ya usas el paquete **data.tree**, `FromDataFrameNetwork()` + `ToListExplicit(unname = TRUE)` producen la misma lista. La función de arriba evita esa dependencia.
+:::
+
+## Dendrogramas: `dendroNetwork()`
+
+Recibe directamente un objeto `hclust`. Lo usaremos en el caso de microbioma (@sec-dendro) para agrupar taxones por su perfil de correlación. Ejemplo rápido con `USArrests`:
+
+```{r}
+#| label: dendro-basico
+hc <- hclust(dist(scale(USArrests)), method = "ward.D2")
+dendroNetwork(hc, height = 700, width = "100%", fontSize = 11,
+              textColour = c("#4C72B0", "#DD8452", "#55A868", "#C44E52")[cutree(hc, 4)],
+              linkType = "elbow", treeOrientation = "horizontal", zoom = TRUE)
+```
+
+## Diagramas de cuerdas: `chordNetwork()`
+
+Representa una matriz cuadrada de flujos o conexiones entre categorías. Lo usaremos para mostrar cuántas aristas conectan cada par de módulos de la red de microbioma (@sec-chord).
+
+# De igraph a networkD3 {#sec-igraph}
+
+## Ruta 1: `igraph_to_networkD3()`
+
+Convierte un objeto igraph en una lista con `links` (base 0, con `value` si existe el atributo `weight`) y `nodes` (columna `name` y, opcionalmente, `group`).
+
+```{r}
+#| label: karate-cargar_2
+data("karate", package = "igraphdata")
+karate <- upgrade_graph(karate)
+karate
+
+karate_d3 <- igraph_to_networkD3(karate, group = V(karate)$Faction)
+head(karate_d3$links)
+head(karate_d3$nodes)
+```
+
+```{r}
+#| label: karate-ruta1
+forceNetwork(Links = karate_d3$links, Nodes = karate_d3$nodes,
+             Source = "source", Target = "target", Value = "value",
+             NodeID = "name", Group = "group",
+             linkWidth = JS("function(d) { return Math.sqrt(d.value) * 1.5; }"),
+             colourScale = escala_d3(c("1" = "#4C72B0", "2" = "#DD8452")),
+             legend = TRUE, opacity = 0.95, zoom = TRUE,
+             height = 500, width = "100%")
+```
+
+::: callout-warning
+## Limitaciones de `igraph_to_networkD3()`
+- Sólo conserva `weight` como atributo de arista; los demás se pierden.
+- El orden de `links` **puede no coincidir** con el de `E(g)` (internamente une tablas), así que no puedes pegarle un vector calculado sobre las aristas de igraph, como `edge_betweenness(g)`, asumiendo el mismo orden.
+- Ignora los atributos de vértice salvo el que pases como `group`.
+:::
+
+## Ruta 2: una función propia (recomendada)
+
+Para mapear métricas de igraph necesitamos que el orden de nodos y enlaces sea **exactamente** el de `V(g)` y `E(g)`, y conservar todos los atributos. La función siguiente lo garantiza:
+
+```{r}
+#| label: igraph-a-d3
+#' igraph → lista(nodes, links) para forceNetwork(), conservando orden y atributos.
+#'
+#' Garantías de diseño:
+#' * nodes[i, ] corresponde a V(g)[i] y links[k, ] a E(g)[k], así que cualquier
+#'   vector calculado con igraph (degree(g), edge_betweenness(g), ...) se puede
+#'   asignar directamente como columna.
+#' * source/target son enteros base 0 calculados con match() sobre los nombres.
+igraph_a_d3 <- function(g) {
+  if (is.null(V(g)$name)) V(g)$name <- as.character(seq_len(vcount(g)))
+  nodes <- igraph::as_data_frame(g, what = "vertices")
+  # as_data_frame() respeta el orden de los atributos del grafo, así que `name`
+  # no siempre es la primera columna (en karate va después de `Faction`).
+  # La ponemos primero porque graph_from_data_frame() toma la PRIMERA columna
+  # de `vertices` como identificador al reconstruir el grafo.
+  nodes <- nodes[, c("name", setdiff(names(nodes), "name")), drop = FALSE]
+  links <- igraph::as_data_frame(g, what = "edges")      # from, to, atributos...
+  links$source <- match(links$from, nodes$name) - 1L
+  links$target <- match(links$to,   nodes$name) - 1L
+  rownames(nodes) <- NULL
+  list(nodes = nodes, links = links)
+}
+
+k <- igraph_a_d3(karate)
+str(k, max.level = 2)
+```
+
+::: callout-note
+Usamos `igraph::as_data_frame()` explícitamente porque `dplyr`/`tibble` exportan una función con el mismo nombre.
+:::
+
+## Redes dirigidas: `UKfaculty`
+
+```{r}
+#| label: ukfaculty_2
+data("UKfaculty", package = "igraphdata")
+UKfaculty <- upgrade_graph(UKfaculty)
+
+uk <- igraph_a_d3(UKfaculty)      # asigna nombres 1..n si no los hay
+uk$nodes <- uk$nodes %>%
+  mutate(escuela = paste("Escuela", Group),
+         grado_in = degree(UKfaculty, mode = "in"))   # mismo orden que V(g)
+
+forceNetwork(Links = uk$links, Nodes = uk$nodes,
+             Source = "source", Target = "target", Value = "weight",
+             NodeID = "name", Group = "escuela", Nodesize = "grado_in",
+             radiusCalculation = JS("Math.sqrt(d.nodesize) * 2 + 2"),
+             linkWidth = JS("function(d) { return Math.sqrt(d.value) / 2; }"),
+             linkColour = "#C9CED6",
+             arrows = TRUE,          # flechas: red dirigida
+             charge = -60, legend = TRUE, zoom = TRUE, bounded = TRUE,
+             opacity = 0.9, height = 550, width = "100%")
+```
+
+## De regreso: de networkD3 a igraph
+
+Basta con volver a índices base 1 (o a nombres). Ojo: `graph_from_data_frame()` toma la **primera columna** de `vertices` como identificador, así que la seleccionamos explícitamente:
+
+```{r}
+#| label: regreso-igraph_2
+aristas_nombres <- data.frame(from = k$nodes$name[k$links$source + 1],
+                              to   = k$nodes$name[k$links$target + 1],
+                              weight = k$links$weight)
+vertices_k <- k$nodes %>% relocate(name)   # 'name' primero, sin importar el orden original
+g_k <- graph_from_data_frame(aristas_nombres, vertices = vertices_k, directed = FALSE)
+c(vcount(g_k) == vcount(karate), ecount(g_k) == ecount(karate))
+```
+
+# Atributos de red: centralidad y comunidades {#sec-atributos}
+
+Calculamos las mismas métricas que en el tutorial de visNetwork y las mapeamos a los canales visuales de `forceNetwork()`.
+
+```{r}
+#| label: karate-metricas_2
+set.seed(2026)
+w <- E(karate)$weight
+
+k$nodes <- k$nodes %>%
+  mutate(
+    grado      = degree(karate),
+    fuerza     = strength(karate, weights = w),
+    # betweenness interpreta el peso como DISTANCIA → invertimos la afinidad
+    intermed   = betweenness(karate, weights = 1 / w, normalized = TRUE),
+    autovector = eigen_centrality(karate, weights = w)$vector,
+    comunidad  = paste("Comunidad", membership(cluster_louvain(karate, weights = w)))
+  )
+
+k$links <- k$links %>%
+  mutate(eb = edge_betweenness(karate, weights = 1 / w, directed = FALSE),
+         com_from = k$nodes$comunidad[source + 1],
+         com_to   = k$nodes$comunidad[target + 1],
+         entre    = com_from != com_to,
+         color    = ifelse(entre, "#C44E52", "#B0B7C3"))
+
+table(Facción = k$nodes$Faction, Louvain = k$nodes$comunidad)
+```
+
+::: callout-important
+## Pesos como afinidad vs. como distancia
+`betweenness()`, `closeness()` y los caminos más cortos de igraph interpretan `weight` como **longitud**; `strength()`, `eigen_centrality()` y `cluster_louvain()` como **afinidad**. En redes de interacción o coocurrencia hay que invertir los pesos (`1/w`) para las métricas basadas en caminos.
+:::
+
+## Mapeo: tamaño = intermediación, color = comunidad, enlaces entre comunidades en rojo
+
+```{r}
+#| label: karate-atributos-viz_2
+paleta_com <- setNames(c("#4C72B0", "#DD8452", "#55A868", "#8172B3",
+                         "#937860", "#DA8BC3", "#8C8C8C", "#CCB974"),
+                       paste("Comunidad", 1:8))
+
+fn_k <- forceNetwork(
+  Links = k$links, Nodes = k$nodes,
+  Source = "source", Target = "target", Value = "eb",
+  NodeID = "name", Group = "comunidad", Nodesize = "intermed",
+  # intermed ∈ [0, 1]: lo multiplicamos antes de la raíz para tener radios visibles
+  radiusCalculation = JS("Math.sqrt(d.nodesize * 400) + 4"),
+  linkWidth = JS("function(d) { return 1 + Math.sqrt(d.value) / 2; }"),
+  linkColour = k$links$color,
+  colourScale = escala_d3(paleta_com[sort(unique(k$nodes$comunidad))]),
+  charge = -150, legend = TRUE, zoom = TRUE, opacity = 0.95,
+  height = 550, width = "100%"
+)
+fn_k
+```
+
+Los enlaces rojos cruzan entre comunidades; son los "puentes", y suelen tener la intermediación de arista (grosor) más alta.
+
+## *Tooltips* con métricas: añadir columnas al widget
+
+`forceNetwork()` sólo envía al navegador las columnas que usa (`NodeID`, `Group`, `Nodesize`). Pero el objeto que devuelve es un `htmlwidget` cuya parte de datos (`$x$nodes`) **puedes modificar**: cualquier columna que añadas queda disponible en JavaScript como `d.<columna>`. Con `htmlwidgets::onRender()` agregamos un elemento `<title>` a cada nodo, que el navegador muestra como *tooltip*.
+
+```{r}
+#| label: tooltips
+#' Añade tooltips a los nodos de un forceNetwork.
+#' @param fn objeto devuelto por forceNetwork().
+#' @param texto vector de texto (mismo orden que Nodes). Usa "\n" para saltos de línea.
+agregar_tooltips <- function(fn, texto) {
+  fn$x$nodes$tooltip <- texto
+  htmlwidgets::onRender(fn, '
+    function(el, x) {
+      d3.select(el).selectAll(".node")
+        .append("title")
+        .text(function(d) { return d.tooltip; });
+    }')
+}
+
+texto_k <- with(k$nodes, sprintf(
+  "%s\n%s · Facción %s\nGrado: %d · Fuerza: %.0f\nIntermediación: %.3f\nAutovector: %.3f",
+  name, comunidad, Faction, grado, fuerza, intermed, autovector))
+
+agregar_tooltips(fn_k, texto_k)
+```
+
+::: callout-note
+## Por qué `$x$nodes` y no una columna más en `Nodes`
+`forceNetwork()` construye internamente un data frame sólo con las columnas que nombras en sus argumentos y descarta el resto. Por eso las columnas extra se añaden **después**, sobre el widget. El orden de filas es el mismo que el de `Nodes`.
+:::
+
+## Destacar *hubs*
+
+`forceNetwork()` no tiene formas distintas de nodo, así que destacamos los *hubs* con color y tamaño, y mostramos sólo sus etiquetas con un poco de JavaScript:
+
+```{r}
+#| label: hubs_2
+umbral <- quantile(k$nodes$autovector, 0.9)
+k$nodes$tipo <- ifelse(k$nodes$autovector >= umbral, "Hub", "Otro")
+
+fn_hub <- forceNetwork(Links = k$links, Nodes = k$nodes,
+                       Source = "source", Target = "target",
+                       NodeID = "name", Group = "tipo", Nodesize = "autovector",
+                       radiusCalculation = JS("Math.sqrt(d.nodesize * 300) + 3"),
+                       colourScale = escala_d3(c(Hub = "#D1495B", Otro = "#B0B7C3")),
+                       linkColour = "#D5D9E0", legend = TRUE, zoom = TRUE,
+                       opacity = 1, opacityNoHover = 0, fontSize = 14,
+                       height = 450, width = "100%")
+fn_hub$x$nodes$es_hub <- k$nodes$tipo == "Hub"
+
+htmlwidgets::onRender(fn_hub, '
+  function(el, x) {
+    // etiquetas siempre visibles sólo para los hubs
+    d3.select(el).selectAll(".node text")
+      .style("opacity", function(d) { return d.es_hub ? 1 : null; })
+      .style("font-weight", function(d) { return d.es_hub ? "bold" : null; });
+  }')
+```
+
+# Cargar una red desde data frames {#sec-dataframes}
+
+## Formato 1: tabla de nodos + tabla de aristas (CSV)
+
+Escribimos dos CSV de ejemplo en un directorio temporal (los mismos del tutorial de visNetwork):
+
+```{r}
+#| label: escribir-csv_2
+dir_datos <- file.path(tempdir(), "red_csv")
+dir.create(dir_datos, showWarnings = FALSE)
+
+nodos_csv <- tibble::tribble(
+  ~taxon,              ~phylum,             ~abund_media,
+  "Bacteroides",       "Bacteroidota",      0.180,
+  "Prevotella",        "Bacteroidota",      0.090,
+  "Alistipes",         "Bacteroidota",      0.030,
+  "Faecalibacterium",  "Bacillota",         0.110,
+  "Roseburia",         "Bacillota",         0.040,
+  "Ruminococcus",      "Bacillota",         0.035,
+  "Lactobacillus",     "Bacillota",         0.008,
+  "Escherichia",       "Pseudomonadota",    0.015,
+  "Klebsiella",        "Pseudomonadota",    0.004,
+  "Bifidobacterium",   "Actinomycetota",    0.050,
+  "Akkermansia",       "Verrucomicrobiota", 0.020
+)
+aristas_csv <- tibble::tribble(
+  ~origen,            ~destino,          ~rho,
+  "Bacteroides",      "Alistipes",        0.62,
+  "Bacteroides",      "Prevotella",      -0.71,
+  "Faecalibacterium", "Roseburia",        0.68,
+  "Faecalibacterium", "Ruminococcus",     0.55,
+  "Roseburia",        "Ruminococcus",     0.49,
+  "Faecalibacterium", "Escherichia",     -0.58,
+  "Escherichia",      "Klebsiella",       0.74,
+  "Bifidobacterium",  "Lactobacillus",    0.51,
+  "Akkermansia",      "Bacteroides",      0.40,
+  "Prevotella",       "Bifidobacterium", -0.45,
+  "Klebsiella",       "Roseburia",       -0.42
+)
+write_csv(nodos_csv,   file.path(dir_datos, "nodos.csv"))
+write_csv(aristas_csv, file.path(dir_datos, "aristas.csv"))
+```
+
+Leemos con tipos explícitos:
+
+```{r}
+#| label: leer-csv_3
+nodos <- read_csv(file.path(dir_datos, "nodos.csv"),
+                  col_types = cols(taxon = "c", phylum = "c", abund_media = "d"))
+aristas <- read_csv(file.path(dir_datos, "aristas.csv"),
+                    col_types = cols(origen = "c", destino = "c", rho = "d"))
+```
+
+### Conversión con validación {#sec-validar}
+
+Esta función concentra todo lo que puede salir mal al pasar de identificadores a índices base 0. Devuelve `Nodes` y `Links` listos para `forceNetwork()`.
+
+```{r}
+#| label: df-a-d3
+#' Tablas con identificadores → Nodes/Links para forceNetwork() / sankeyNetwork().
+#'
+#' @param nodes data frame de nodos; `id` es la columna identificadora.
+#' @param edges data frame de aristas; `from`/`to` contienen identificadores.
+#' @param agregar_faltantes si TRUE, crea nodos para identificadores que sólo
+#'   aparecen en las aristas (con NA en los demás atributos); si FALSE, error.
+#' @return lista con `nodes` (columna `name` = id) y `links` (source/target base 0).
+df_a_d3 <- function(nodes, edges, id = "id", from = "from", to = "to",
+                    agregar_faltantes = FALSE) {
+  nodes <- as.data.frame(nodes); edges <- as.data.frame(edges)
+  ids <- as.character(nodes[[id]])
+  if (anyNA(ids)) stop("Hay identificadores NA en `nodes`.")
+  if (anyDuplicated(ids))
+    stop("Identificadores duplicados: ",
+         paste(unique(ids[duplicated(ids)]), collapse = ", "))
+
+  # Comparamos como texto: evita el fallo silencioso de "1" vs 1
+  ext <- unique(c(as.character(edges[[from]]), as.character(edges[[to]])))
+  faltan <- setdiff(ext, ids)
+  if (length(faltan)) {
+    if (!agregar_faltantes)
+      stop("Aristas con nodos inexistentes: ", paste(faltan, collapse = ", "))
+    warning("Se agregan ", length(faltan), " nodo(s) sin atributos: ",
+            paste(faltan, collapse = ", "), call. = FALSE)
+    nuevos <- setNames(data.frame(faltan), id)
+    nodes <- bind_rows(mutate(nodes, across(all_of(id), as.character)), nuevos)
+    ids <- as.character(nodes[[id]])
+  }
+
+  aislados <- setdiff(ids, ext)
+  if (length(aislados))
+    message("Nodos aislados (no es error): ", paste(aislados, collapse = ", "))
+
+  nodes$name <- ids
+  edges$source <- match(as.character(edges[[from]]), ids) - 1L
+  edges$target <- match(as.character(edges[[to]]),   ids) - 1L
+  list(nodes = nodes, links = edges)
+}
+```
+
+```{r}
+#| label: aplicar-df-a-d3
+d3_csv <- df_a_d3(nodos, aristas, id = "taxon", from = "origen", to = "destino")
+
+d3_csv$nodes <- d3_csv$nodes %>% mutate(abund_pct = 100 * abund_media)
+d3_csv$links <- d3_csv$links %>%
+  mutate(fuerza = abs(rho),
+         color  = ifelse(rho > 0, "#2E7D32", "#C62828"))
+d3_csv$links
+```
+
+Un ejemplo con errores deliberados (`error: true` permite que el documento siga renderizándose y muestre el mensaje):
+
+```{r}
+#| label: errores
+#| error: true
+malas <- bind_rows(aristas, tibble(origen = "Akkermansia", destino = "Bacteroides"))
+df_a_d3(nodos, malas, id = "taxon", from = "origen", to = "destino")
+```
+
+### Visualización
+
+```{r}
+#| label: viz-csv_2
+fn_csv <- forceNetwork(
+  Links = d3_csv$links, Nodes = d3_csv$nodes,
+  Source = "source", Target = "target", Value = "fuerza",
+  NodeID = "name", Group = "phylum", Nodesize = "abund_pct",
+  radiusCalculation = JS("Math.sqrt(d.nodesize) * 4 + 4"),
+  linkWidth = JS("function(d) { return 1 + 5 * d.value; }"),
+  linkColour = d3_csv$links$color,
+  colourScale = escala_d3(paleta_phylum),
+  fontSize = 14, fontFamily = "Georgia", opacityNoHover = 1,
+  charge = -200, legend = TRUE, zoom = TRUE, opacity = 0.95,
+  height = 450, width = "100%")
+
+agregar_tooltips(fn_csv, with(d3_csv$nodes,
+  sprintf("%s\n%s\nAbundancia media: %.1f%%", name, phylum, abund_pct)))
+```
+
+::: callout-tip
+## Signo de las asociaciones
+`forceNetwork()` no permite enlaces punteados por argumento. Usamos el color (verde/rojo) para el signo; para no depender sólo del color (daltonismo), en @sec-interactividad añadimos un patrón de línea con `onRender()`.
+:::
+
+## Formato 2: sólo una lista de aristas
+
+Con `simpleNetwork()` basta pasar las dos columnas:
+
+```{r}
+#| label: solo-aristas-simple
+simpleNetwork(aristas, Source = "origen", Target = "destino",
+              height = "350px", width = "100%", fontSize = 13,
+              nodeColour = "#4C72B0", zoom = TRUE)
+```
+
+Para usar `forceNetwork()`, derivamos la tabla de nodos de los extremos:
+
+```{r}
+#| label: solo-aristas-force
+nodos_deriv <- data.frame(id = sort(unique(c(aristas$origen, aristas$destino))),
+                          grupo = "Sin asignar")
+d3_deriv <- df_a_d3(nodos_deriv, aristas, from = "origen", to = "destino")
+
+forceNetwork(Links = d3_deriv$links, Nodes = d3_deriv$nodes,
+             Source = "source", Target = "target",
+             NodeID = "name", Group = "grupo",
+             opacityNoHover = 1, fontSize = 13, zoom = TRUE,
+             height = 350, width = "100%")
+```
+
+## Formato 3: matriz de adyacencia en un data frame
+
+```{r}
+#| label: matriz
+taxa <- nodos_csv$taxon
+M <- matrix(0, length(taxa), length(taxa), dimnames = list(taxa, taxa))
+M[cbind(aristas_csv$origen, aristas_csv$destino)] <- aristas_csv$rho
+M <- M + t(M)
+df_matriz <- as.data.frame(M)
+
+# Camino A: vía igraph (y luego nuestra función igraph_a_d3)
+g_mat <- graph_from_adjacency_matrix(as.matrix(df_matriz), mode = "undirected",
+                                     weighted = TRUE, diag = FALSE)
+d3_mat <- igraph_a_d3(g_mat)
+head(d3_mat$links)
+
+# Camino B: vía tidyr (formato largo) y df_a_d3
+aristas_mat <- df_matriz %>%
+  tibble::rownames_to_column("from") %>%
+  pivot_longer(-from, names_to = "to", values_to = "rho") %>%
+  filter(rho != 0, from < to)          # triángulo superior sin ceros
+d3_mat_b <- df_a_d3(data.frame(id = taxa), aristas_mat)
+nrow(d3_mat_b$links) == nrow(d3_mat$links)
+```
+
+## Formato 4: caso aplicado — red de coocurrencia de microbioma simulada {#sec-microbioma}
+
+Reutilizamos la simulación del tutorial de visNetwork: 40 taxones en 80 muestras con cuatro módulos latentes, con asociaciones positivas y negativas dentro de cada módulo.
+
+::: callout-warning
+## Sobre el método de inferencia
+Usamos Spearman sobre CLR con corrección FDR para mantener el foco en la visualización. En datos reales de microbioma conviene usar métodos que manejen la composicionalidad (SparCC, SPIEC-EASI, CCLasso, NetCoMi). Todo lo que sigue a partir de la tabla de aristas es idéntico.
+:::
+
+```{r}
+#| label: simular
+#' Simula conteos con estructura modular: log(lambda_i) = mu_i + b_i * z_m(i) + ruido.
+#' Dos taxones del mismo módulo se correlacionan con signo sign(b_i * b_j).
+simular_microbioma <- function(n_taxa = 40, n_muestras = 80, n_modulos = 4,
+                               prop_negativos = 0.25, semilla = 2026) {
+  set.seed(semilla)
+  phyla <- c("Bacillota", "Bacteroidota", "Pseudomonadota",
+             "Actinomycetota", "Verrucomicrobiota")
+  modulo <- rep_len(seq_len(n_modulos), n_taxa)
+  b  <- runif(n_taxa, 0.8, 1.6) * ifelse(runif(n_taxa) < prop_negativos, -1, 1)
+  mu <- rnorm(n_taxa, mean = 3, sd = 1.2)
+  Z  <- matrix(rnorm(n_muestras * n_modulos), n_muestras, n_modulos)
+  log_lambda <- sapply(seq_len(n_taxa), function(i)
+    mu[i] + b[i] * Z[, modulo[i]] + rnorm(n_muestras, sd = 0.5))
+  conteos <- matrix(rpois(length(log_lambda), exp(log_lambda)), n_muestras, n_taxa)
+  colnames(conteos) <- sprintf("ASV_%02d", seq_len(n_taxa))
+  rownames(conteos) <- sprintf("M%02d", seq_len(n_muestras))
+  taxa <- data.frame(id = colnames(conteos),
+                     phylum = sample(phyla, n_taxa, replace = TRUE,
+                                     prob = c(0.40, 0.30, 0.15, 0.10, 0.05)),
+                     modulo_real = modulo)
+  list(conteos = conteos, taxa = taxa)
+}
+
+#' CLR con pseudoconteo (reduce el sesgo composicional de usar proporciones).
+clr <- function(conteos) t(apply(log(conteos + 0.5), 1, function(x) x - mean(x)))
+
+#' Red de coocurrencia por Spearman sobre CLR, con umbral en |rho| y FDR (BH).
+red_desde_correlacion <- function(conteos, umbral_rho = 0.5, alfa = 0.01) {
+  R <- cor(clr(conteos), method = "spearman")
+  n <- nrow(conteos)
+  sup <- which(upper.tri(R), arr.ind = TRUE)
+  rho <- R[sup]
+  t_stat <- rho * sqrt((n - 2) / pmax(1 - rho^2, 1e-12))
+  p <- 2 * pt(-abs(t_stat), df = n - 2)
+  data.frame(from = colnames(R)[sup[, 1]], to = colnames(R)[sup[, 2]],
+             rho = rho, p = p, q = p.adjust(p, method = "BH")) %>%
+    filter(abs(rho) >= umbral_rho, q <= alfa) %>%
+    arrange(desc(abs(rho)))
+}
+
+sim <- simular_microbioma()
+edges_mb <- red_desde_correlacion(sim$conteos)
+c(aristas = nrow(edges_mb), positivas = sum(edges_mb$rho > 0),
+  negativas = sum(edges_mb$rho < 0))
+```
+
+### Métricas y módulos
+
+Los módulos se detectan **sólo con aristas positivas** (una asociación negativa no debería unir dos taxones en el mismo módulo, y Louvain requiere pesos no negativos).
+
+```{r}
+#| label: metricas-mb
+rel   <- sim$conteos / rowSums(sim$conteos)
+g_mb  <- graph_from_data_frame(edges_mb, directed = FALSE, vertices = sim$taxa)
+g_pos <- delete_edges(g_mb, E(g_mb)[rho <= 0])
+set.seed(1)
+mod <- membership(cluster_louvain(g_pos, weights = E(g_pos)$rho))
+
+nodes_mb <- sim$taxa %>%
+  mutate(abund_pct = 100 * colMeans(rel)[id],
+         grado     = degree(g_mb)[id],
+         grado_pos = degree(g_pos)[id],
+         intermed  = betweenness(g_mb, weights = 1 / abs(E(g_mb)$rho),
+                                 normalized = TRUE)[id],
+         modulo    = paste("Módulo", mod[id]))
+
+table(real = nodes_mb$modulo_real, detectado = nodes_mb$modulo)
+```
+
+### Red de fuerzas
+
+```{r}
+#| label: viz-mb
+mb <- df_a_d3(nodes_mb, edges_mb %>%
+                mutate(fuerza = abs(rho),
+                       signo  = ifelse(rho > 0, "positiva", "negativa"),
+                       color  = ifelse(rho > 0, "#2E7D32", "#C62828")))
+
+fn_mb <- forceNetwork(
+  Links = mb$links, Nodes = mb$nodes,
+  Source = "source", Target = "target", Value = "fuerza",
+  NodeID = "name", Group = "phylum", Nodesize = "abund_pct",
+  radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+  linkWidth = JS("function(d) { return 0.5 + 3 * d.value; }"),
+  # asociaciones fuertes y positivas más cortas: agrupa los módulos
+  linkDistance = JS("function(d) { return 30 + 80 * (1 - d.value); }"),
+  linkColour = mb$links$color,
+  colourScale = escala_d3(paleta_phylum),
+  charge = -60, legend = TRUE, zoom = TRUE, bounded = TRUE, opacity = 0.95,
+  height = 650, width = "100%")
+
+fn_mb <- agregar_tooltips(fn_mb, with(mb$nodes, sprintf(
+  "%s\n%s · %s\nAbundancia media: %.2f%%\nGrado: %d (+%d / −%d)\nIntermediación: %.3f",
+  name, phylum, modulo, abund_pct, grado, grado_pos, grado - grado_pos, intermed)))
+fn_mb
+```
+
+### Colorear por módulo
+
+Basta cambiar `Group`; la simulación de fuerzas, con enlaces positivos más cortos, tiende a separar visualmente los módulos.
+
+```{r}
+#| label: viz-mb-modulo
+paleta_mod <- setNames(c("#1B9E77", "#D95F02", "#7570B3", "#E7298A",
+                         "#66A61E", "#E6AB02", "#A6761D", "#666666"),
+                       paste("Módulo", 1:8))
+
+forceNetwork(
+  Links = mb$links, Nodes = mb$nodes,
+  Source = "source", Target = "target", Value = "fuerza",
+  NodeID = "name", Group = "modulo", Nodesize = "abund_pct",
+  radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+  linkWidth = JS("function(d) { return 0.5 + 3 * d.value; }"),
+  linkDistance = JS("function(d) { return 30 + 80 * (1 - d.value); }"),
+  linkColour = mb$links$color,
+  colourScale = escala_d3(paleta_mod[sort(unique(mb$nodes$modulo))]),
+  charge = -60, legend = TRUE, zoom = TRUE, bounded = TRUE, opacity = 0.95,
+  height = 600, width = "100%")
+```
+
+### Sankey: de phylum a módulo
+
+¿Los módulos de coocurrencia están dominados por un phylum o mezclan varios? Un Sankey responde de un vistazo, usando la función `tabla_a_sankey()` de @sec-otros:
+
+```{r}
+#| label: sankey-mb
+sk_mb <- tabla_a_sankey(nodes_mb %>% mutate(n = 1),
+                        niveles = c("phylum", "modulo"), valor = "n",
+                        grupo = "phylum")
+# Los nodos de módulo heredan el phylum de su primer enlace; los
+# reasignamos a un grupo propio para dibujarlos en gris.
+sk_mb$nodes$grupo <- ifelse(sk_mb$nodes$name %in% names(paleta_phylum),
+                            sk_mb$nodes$name, "Módulo")
+
+sankeyNetwork(Links = sk_mb$links, Nodes = sk_mb$nodes,
+              Source = "source", Target = "target", Value = "value",
+              NodeID = "name", NodeGroup = "grupo", LinkGroup = "grupo",
+              colourScale = escala_d3(c(paleta_phylum, "Módulo" = "#888888")),
+              units = "taxones", fontSize = 13, nodeWidth = 20,
+              height = 450, width = "100%")
+```
+
+::: callout-note
+`tabla_a_sankey()` asigna a cada nodo el grupo de su primer enlace, que tiene sentido en una taxonomía (cada clase pertenece a un solo phylum) pero no aquí, donde un módulo recibe taxones de varios phyla. Por eso reasignamos los módulos a un grupo `"Módulo"` gris; las bandas conservan el color de su phylum.
+:::
+
+### Dendrograma de taxones por perfil de correlación {#sec-dendro}
+
+Una vista complementaria de los módulos: agrupamiento jerárquico con distancia $d = 1 - \rho$ (taxones con correlación positiva alta quedan juntos; los negativamente asociados, lejos).
+
+```{r}
+#| label: dendro-mb
+R_mb <- cor(clr(sim$conteos), method = "spearman")
+hc_mb <- hclust(as.dist(1 - R_mb), method = "average")
+
+# Color de las etiquetas por phylum. textColour sigue el orden de hc$labels.
+col_hojas <- unname(paleta_phylum[sim$taxa$phylum[match(hc_mb$labels, sim$taxa$id)]])
+
+dendroNetwork(hc_mb, height = 800, width = "100%", fontSize = 12,
+              textColour = col_hojas, linkType = "elbow",
+              treeOrientation = "horizontal", zoom = TRUE)
+```
+
+### Diagrama de cuerdas entre módulos {#sec-chord}
+
+Contamos cuántas aristas positivas unen cada par de módulos detectados (diagonal = aristas internas):
+
+```{r}
+#| label: chord-mb
+mods <- sort(unique(nodes_mb$modulo))
+modulo_de <- setNames(nodes_mb$modulo, nodes_mb$id)
+pos <- filter(edges_mb, rho > 0)
+
+C <- table(factor(modulo_de[pos$from], levels = mods),
+           factor(modulo_de[pos$to],   levels = mods))
+C <- unclass(C + t(C)); diag(C) <- diag(C) / 2   # simétrica, sin doble conteo interno
+C
+
+chordNetwork(Data = C, labels = mods,
+             colourScale = unname(paleta_mod[mods]),
+             padding = 0.1, fontSize = 12, labelDistance = 60,
+             height = 500, width = 500)
+```
+
+Una matriz casi diagonal indica módulos bien separados; cuerdas gruesas entre módulos distintos señalan módulos que quizá deberían fusionarse.
+
+# Interactividad {#sec-interactividad}
+
+La interactividad incorporada en networkD3 es más limitada que en visNetwork: *zoom*, arrastre, etiqueta al pasar el ratón (`opacityNoHover`) y `clickAction`. Todo lo demás se agrega con JavaScript vía `htmlwidgets::onRender()`, que ejecuta una función después de que el widget se dibuja. Dentro de ella:
+
+- `el` es el elemento HTML que contiene el gráfico.
+- `x` son los datos y opciones (`x.nodes`, `x.links`, `x.options`).
+- Los nodos son elementos con clase `.node` (un `<g>` con `circle` y `text`) y los enlaces tienen clase `.link`.
+
+## `clickAction`
+
+Código JavaScript que se ejecuta al hacer clic en un nodo; `d` es el nodo (con `d.name`, `d.group`, `d.index` y las columnas que añadas a `$x$nodes`).
+
+```{=html}
+<div id="info-nodo-d3" style="padding:8px;border:1px solid #ccc;border-radius:6px;
+     background:#f8f9fa;margin-bottom:8px;">Haz clic en un nodo de la red de abajo.</div>
+```
+
+```{r}
+#| label: clickaction
+fn_click <- forceNetwork(
+  Links = mb$links, Nodes = mb$nodes,
+  Source = "source", Target = "target", Value = "fuerza",
+  NodeID = "name", Group = "phylum", Nodesize = "abund_pct",
+  radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+  linkColour = mb$links$color, colourScale = escala_d3(paleta_phylum),
+  charge = -60, zoom = TRUE, bounded = TRUE, opacity = 0.95,
+  height = 500, width = "100%",
+  clickAction = '
+    document.getElementById("info-nodo-d3").innerHTML =
+      "<b>" + d.name + "</b> · " + d.group +
+      " · abundancia media = " + d.nodesize.toFixed(2) + "%" +
+      " · grado = " + d.grado;')
+fn_click$x$nodes$grado <- mb$nodes$grado   # disponible como d.grado
+fn_click
+```
+
+## Resaltar vecinos al hacer clic
+
+Reproducimos el `highlightNearest` de visNetwork. El evento se registra con un **espacio de nombres** (`click.vecinos`) para no reemplazar el manejador de `clickAction`; un clic en el fondo restablece la vista.
+
+```{r}
+#| label: resaltar-vecinos
+#' Añade resaltado de vecinos de primer orden a un forceNetwork.
+resaltar_vecinos <- function(fn, opacidad_fondo = 0.1) {
+  htmlwidgets::onRender(fn, sprintf('
+    function(el, x) {
+      var svg   = d3.select(el).select("svg");
+      var nodos = svg.selectAll(".node");
+      var links = svg.selectAll(".link");
+      var op    = x.options.opacity;
+
+      nodos.on("click.vecinos", function(d) {
+        var vec = {}; vec[d.index] = true;
+        links.each(function(l) {
+          if (l.source.index === d.index) vec[l.target.index] = true;
+          if (l.target.index === d.index) vec[l.source.index] = true;
+        });
+        nodos.style("opacity", function(o) { return vec[o.index] ? 1 : %1$s; });
+        links.style("opacity", function(l) {
+          return (l.source.index === d.index || l.target.index === d.index) ? 1 : %1$s;
+        });
+        d3.event.stopPropagation();   // que el clic no llegue al fondo
+      });
+
+      svg.on("click.reset", function() {
+        nodos.style("opacity", op);
+        links.style("opacity", op);
+      });
+    }', opacidad_fondo))
+}
+
+resaltar_vecinos(fn_mb)
+```
+
+::: callout-warning
+## JavaScript que depende de la estructura interna
+Este código usa las clases `.node`/`.link` y la API de D3 v4 (`d3.event`) que emplea networkD3 0.4. Si una versión futura del paquete cambia esa estructura, habría que ajustarlo. Es el precio de la flexibilidad: visNetwork trae estas funciones "de fábrica".
+:::
+
+## Enlaces negativos punteados
+
+Añadimos un canal redundante al color para el signo de la asociación (útil para lectores con daltonismo y en impresión en escala de grises):
+
+```{r}
+#| label: punteado
+fn_signo <- fn_mb
+fn_signo$x$links$signo <- mb$links$signo
+
+htmlwidgets::onRender(fn_signo, '
+  function(el, x) {
+    d3.select(el).selectAll(".link")
+      .style("stroke-dasharray", function(d) {
+        return d.signo === "negativa" ? "4,3" : null;
+      });
+  }')
+```
+
+## Combinar personalizaciones
+
+`onRender()` se puede encadenar: cada llamada agrega una función más. Las funciones de este tutorial son componibles:
+
+```{r}
+#| label: combinar
+fn_signo %>%
+  resaltar_vecinos() %>%
+  htmlwidgets::onRender('
+    function(el, x) {
+      d3.select(el).selectAll(".link")
+        .style("stroke-dasharray", function(d) {
+          return d.signo === "negativa" ? "4,3" : null;
+        });
+    }')
+```
+
+# networkD3 en Shiny {#sec-shiny}
+
+Cada tipo de gráfico tiene su par de funciones de salida y render: `forceNetworkOutput()`/`renderForceNetwork()`, `sankeyNetworkOutput()`/`renderSankeyNetwork()`, `simpleNetworkOutput()`/`renderSimpleNetwork()`, etc.
+
+Dos diferencias importantes respecto a visNetwork:
+
+1. **No hay *proxy***: cualquier cambio vuelve a dibujar el gráfico completo y reinicia la simulación de fuerzas (las posiciones cambian).
+2. **No hay entradas automáticas**: para saber qué nodo se seleccionó, se envía desde `clickAction` con `Shiny.setInputValue()`.
+
+Guarda las funciones auxiliares en un archivo:
+
+```{r}
+#| label: guardar-funciones_2
+#| eval: false
+dump(c("simular_microbioma", "clr", "red_desde_correlacion",
+       "df_a_d3", "escala_d3", "tabla_a_sankey", "agregar_tooltips"),
+     file = "funciones_d3.R")
+```
+
+Y crea `app.R` en la misma carpeta:
+
+```{r}
+#| label: shiny-app_2
+#| eval: false
+# app.R ---------------------------------------------------------------------
+library(shiny)
+library(networkD3)
+library(igraph)
+library(dplyr)
+
+source("funciones_d3.R")
+
+paleta_phylum <- c(Bacteroidota = "#4C72B0", Bacillota = "#DD8452",
+                   Pseudomonadota = "#C44E52", Actinomycetota = "#55A868",
+                   Verrucomicrobiota = "#8172B3")
+paleta_mod <- setNames(c("#1B9E77", "#D95F02", "#7570B3", "#E7298A",
+                         "#66A61E", "#E6AB02", "#A6761D", "#666666"),
+                       paste("Módulo", 1:8))
+
+sim <- simular_microbioma()                  # una sola vez al iniciar
+rel <- sim$conteos / rowSums(sim$conteos)
+
+ui <- fluidPage(
+  titlePanel("Explorador de coocurrencia (networkD3)"),
+  sidebarLayout(
+    sidebarPanel(
+      width = 3,
+      sliderInput("umbral", "|ρ| mínimo", 0.3, 0.9, 0.5, 0.05),
+      radioButtons("color_por", "Colorear por",
+                   c("Phylum" = "phylum", "Módulo" = "modulo")),
+      checkboxInput("negativas", "Incluir asociaciones negativas", TRUE),
+      sliderInput("carga", "Repulsión (charge)", -300, -10, -60, 10),
+      hr(),
+      h4("Nodo seleccionado"),
+      tableOutput("info_nodo"),
+      textOutput("resumen")
+    ),
+    mainPanel(
+      width = 9,
+      tabsetPanel(
+        tabPanel("Red",    forceNetworkOutput("red", height = "650px")),
+        tabPanel("Sankey", sankeyNetworkOutput("sankey", height = "500px"))
+      )
+    )
+  )
+)
+
+server <- function(input, output, session) {
+
+  # Datos: dependen del umbral y de si se incluyen negativas
+  datos <- reactive({
+    edges <- red_desde_correlacion(sim$conteos, umbral_rho = input$umbral)
+    if (!input$negativas) edges <- filter(edges, rho > 0)
+
+    g  <- graph_from_data_frame(edges, directed = FALSE, vertices = sim$taxa)
+    gp <- delete_edges(g, E(g)[rho <= 0])
+    set.seed(1)
+    mod <- membership(cluster_louvain(gp, weights = E(gp)$rho))
+
+    nodes <- sim$taxa %>%
+      mutate(abund_pct = 100 * colMeans(rel)[id],
+             grado = degree(g)[id],
+             modulo = paste("Módulo", mod[id]))
+    edges <- edges %>%
+      mutate(fuerza = abs(rho),
+             color = ifelse(rho > 0, "#2E7D32", "#C62828"))
+    df_a_d3(nodes, edges)
+  })
+
+  output$red <- renderForceNetwork({
+    d <- datos()
+    paleta <- if (input$color_por == "phylum") paleta_phylum else
+      paleta_mod[sort(unique(d$nodes$modulo))]
+    fn <- forceNetwork(
+      Links = d$links, Nodes = d$nodes,
+      Source = "source", Target = "target", Value = "fuerza",
+      NodeID = "name", Group = input$color_por, Nodesize = "abund_pct",
+      radiusCalculation = JS("Math.sqrt(d.nodesize) * 5 + 3"),
+      linkWidth = JS("function(d) { return 0.5 + 3 * d.value; }"),
+      linkColour = d$links$color, colourScale = escala_d3(paleta),
+      charge = input$carga, legend = TRUE, zoom = TRUE, bounded = TRUE,
+      opacity = 0.95,
+      # Envía a R el nodo clicado; priority "event" dispara aunque se repita
+      clickAction = 'Shiny.setInputValue("nodo_click", d.name,
+                                         {priority: "event"});')
+    agregar_tooltips(fn, with(d$nodes, sprintf("%s\n%s · %s\nGrado: %d",
+                                               name, phylum, modulo, grado)))
+  })
+
+  output$sankey <- renderSankeyNetwork({
+    d <- datos()
+    sk <- tabla_a_sankey(d$nodes %>% mutate(n = 1),
+                         c("phylum", "modulo"), valor = "n", grupo = "phylum")
+    sk$nodes$grupo <- ifelse(sk$nodes$name %in% names(paleta_phylum),
+                             sk$nodes$name, "Módulo")
+    sankeyNetwork(Links = sk$links, Nodes = sk$nodes,
+                  Source = "source", Target = "target", Value = "value",
+                  NodeID = "name", NodeGroup = "grupo", LinkGroup = "grupo",
+                  colourScale = escala_d3(c(paleta_phylum, "Módulo" = "#888888")),
+                  units = "taxones", fontSize = 13)
+  })
+
+  output$info_nodo <- renderTable({
+    req(input$nodo_click)
+    d <- datos()
+    d$nodes %>%
+      filter(name == input$nodo_click) %>%
+      transmute(ASV = name, Phylum = phylum, `Módulo` = modulo,
+                `Abund. (%)` = round(abund_pct, 2), Grado = grado)
+  })
+
+  output$resumen <- renderText({
+    l <- datos()$links
+    sprintf("%d aristas (%d +, %d −)", nrow(l), sum(l$rho > 0), sum(l$rho < 0))
+  })
+}
+
+shinyApp(ui, server)
+```
+
+::: callout-tip
+## Claves de diseño de la app
+- `datos()` concentra el cálculo costoso; los gráficos sólo lo leen.
+- Como no hay *proxy*, cambiar el color o la repulsión re-renderiza la red. En redes pequeñas no importa; si las posiciones deben conservarse entre cambios de estilo, visNetwork es mejor opción.
+- `Shiny.setInputValue(..., {priority: "event"})` hace que el `input` se actualice aunque se haga clic dos veces en el mismo nodo.
+:::
+
+# Exportación, buenas prácticas y comparación {#sec-buenas-practicas}
+
+## Guardar como HTML o imagen
+
+```{r}
+#| label: guardar
+#| eval: false
+# HTML autocontenido (todas las dependencias embebidas)
+saveNetwork(fn_mb, file = "red_microbioma_d3.html", selfcontained = TRUE)
+
+# Imagen estática (requiere webshot2 y un navegador Chrome/Chromium)
+webshot2::webshot("red_microbioma_d3.html", "red_microbioma_d3.png",
+                  vwidth = 1200, vheight = 800, delay = 3)  # delay: deja estabilizar
+```
+
+`saveNetwork()` es un atajo de `htmlwidgets::saveWidget()`; los widgets modificados con `onRender()` se guardan con sus personalizaciones.
+
+## Buenas prácticas
+
+- **Construye `Links` siempre con `match()` sobre la tabla final de nodos**, y no reordenes `Nodes` después. Las funciones `df_a_d3()` e `igraph_a_d3()` encapsulan esto.
+- **Asegura índices enteros**: `source` y `target` como `integer` o `numeric`, nunca `factor` ni `character`.
+- **Fija la paleta por nombre** (`escala_d3()`) para que los colores no dependan del orden de aparición.
+- **Rendimiento**: networkD3 dibuja en SVG y la simulación corre en el navegador sin opción de layout fijo. Funciona bien hasta unos cientos de nodos; más allá, filtra la red o usa visNetwork con layout precalculado.
+- **Reproducibilidad**: el layout de `forceNetwork()` no es reproducible entre renders. Guarda las tablas `nodes`/`links` finales y, para figuras de publicación, usa una versión estática (`ggraph`).
+- **Documentos largos**: con `zoom = TRUE` la rueda del ratón hace *zoom* dentro del gráfico; si molesta al desplazar la página, déjalo en `FALSE` para figuras secundarias.
+
+## ¿networkD3 o visNetwork?
+
+| Aspecto | networkD3 | visNetwork |
+|---------|-----------|------------|
+| Identificadores de enlaces | Índices base 0 por posición de fila | `id` arbitrario (texto o número) |
+| Tipos de diagrama | Fuerzas, Sankey, árboles, dendrogramas, cuerdas | Redes (incluye jerárquico) |
+| Layout fijo / jerárquico | No (sólo fuerzas en red) | Sí (`visIgraphLayout()`, `visHierarchicalLayout()`) |
+| Formas de nodo, aristas punteadas | No (requiere JS) | Sí, por argumento o columna |
+| Resaltar vecinos, filtros, búsqueda | Requiere JS (`onRender()`) | Incorporado (`visOptions()`) |
+| *Tooltips* | Requiere JS | Columna `title` (HTML) |
+| Shiny | Re-render completo; entradas vía JS | `visNetworkProxy()`, entradas automáticas |
+| Personalización con D3 | Total (es SVG + D3) | Limitada a opciones de vis.js |
+
+Regla práctica: **visNetwork** para explorar redes de nodos y aristas; **networkD3** cuando la pregunta es de **flujo** (Sankey) o de **jerarquía** (árboles, dendrogramas), o cuando quieres control fino del SVG con D3.
+
+# Ejercicios {#sec-ejercicios}
+
+1. **Índices base 0.** Toma `links_j` y súmale 1 a `source` y `target`. Dibuja la red: ¿qué pasa? Escribe una prueba (`stopifnot`) que detecte este error antes de llamar a `forceNetwork()`.
+2. **igraph → networkD3.** Con `UKfaculty`, calcula PageRank y úsalo como `Nodesize`. Añade *tooltips* con `agregar_tooltips()` que muestren escuela, grado de entrada y PageRank.
+3. **Sankey.** Simula dos condiciones (sano/enfermo) cambiando `mu` en `simular_microbioma()` y construye un Sankey de condición → phylum con la abundancia relativa media como `value`.
+4. **Dendrograma.** Corta `hc_mb` en 4 grupos con `cutree()` y compara con `modulo_real` usando `igraph::compare(..., method = "nmi")`. ¿Recupera mejor la estructura el dendrograma o Louvain?
+5. **Shiny.** Modifica la app para que, al hacer clic en un nodo, la pestaña "Sankey" muestre sólo el módulo de ese nodo.
+

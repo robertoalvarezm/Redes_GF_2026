@@ -2,17 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.8.25">
+<meta name="generator" content="quarto-1.10.19">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>9&nbsp; Ejercicios integradores – Análisis de redes en R</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -69,19 +75,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="./08-Visnetworks.html" rel="prev">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-065a5179aebd64318d7ea99d77b64a9e.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-969ddfa49e00a70eb3423444dbc81f6c.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-065a5179aebd64318d7ea99d77b64a9e.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5c1318cf63eba56dbef7ba16bc7d56f5.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-6453f418aeef366c23116eb9cb0b6816.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-5c1318cf63eba56dbef7ba16bc7d56f5.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-943b5923c44e92211c0aef22d6d9f3c4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-0ebdff9a2ac168aa150b59d4756870bb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-943b5923c44e92211c0aef22d6d9f3c4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-65a7afbc0a87be9be762d83ca6c9c26e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-99fb076e5c4a9022bf1b8cc1b339a169.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-65a7afbc0a87be9be762d83ca6c9c26e.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -112,7 +117,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style>html{ scroll-behavior: smooth; }</style>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -327,9 +332,7 @@ window.Quarto = {
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
   <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
-    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
-      <a href="./index.html" class="sidebar-logo-link">
-      </a>
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Análisis de redes en R</a> 
         <div class="sidebar-tools-main">
@@ -504,8 +507,8 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1"></a><span class="fu">library</span>(igraph)</span>
-<span id="cb1-2"><a href="#cb1-2"></a><span class="fu">library</span>(poweRlaw)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-label="1"></a><span class="fu">library</span>(igraph)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-label="2"></a><span class="fu">library</span>(poweRlaw)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <hr>
@@ -547,54 +550,54 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1"></a>perfil_red <span class="ot">&lt;-</span> <span class="cf">function</span>(g) {</span>
-<span id="cb2-2"><a href="#cb2-2"></a>  comp <span class="ot">&lt;-</span> <span class="fu">components</span>(g)</span>
-<span id="cb2-3"><a href="#cb2-3"></a>  </span>
-<span id="cb2-4"><a href="#cb2-4"></a>  <span class="co"># Eficiencia: promedio de 1/d(i,j)</span></span>
-<span id="cb2-5"><a href="#cb2-5"></a>  d <span class="ot">&lt;-</span> <span class="fu">distances</span>(g)</span>
-<span id="cb2-6"><a href="#cb2-6"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
-<span id="cb2-7"><a href="#cb2-7"></a>  inv_d <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(d <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> <span class="fu">is.infinite</span>(d), <span class="dv">0</span>, <span class="dv">1</span> <span class="sc">/</span> d)</span>
-<span id="cb2-8"><a href="#cb2-8"></a>  eficiencia <span class="ot">&lt;-</span> <span class="fu">sum</span>(inv_d) <span class="sc">/</span> (n <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>))</span>
-<span id="cb2-9"><a href="#cb2-9"></a>  </span>
-<span id="cb2-10"><a href="#cb2-10"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb2-11"><a href="#cb2-11"></a>    <span class="at">Nodos            =</span> <span class="fu">vcount</span>(g),</span>
-<span id="cb2-12"><a href="#cb2-12"></a>    <span class="at">Aristas          =</span> <span class="fu">ecount</span>(g),</span>
-<span id="cb2-13"><a href="#cb2-13"></a>    <span class="at">Grado_medio      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">degree</span>(g)), <span class="dv">2</span>),</span>
-<span id="cb2-14"><a href="#cb2-14"></a>    <span class="at">Grado_min        =</span> <span class="fu">min</span>(<span class="fu">degree</span>(g)),</span>
-<span id="cb2-15"><a href="#cb2-15"></a>    <span class="at">Grado_max        =</span> <span class="fu">max</span>(<span class="fu">degree</span>(g)),</span>
-<span id="cb2-16"><a href="#cb2-16"></a>    <span class="at">Densidad         =</span> <span class="fu">round</span>(<span class="fu">edge_density</span>(g), <span class="dv">4</span>),</span>
-<span id="cb2-17"><a href="#cb2-17"></a>    <span class="at">Dist_media       =</span> <span class="fu">round</span>(<span class="fu">mean_distance</span>(g), <span class="dv">3</span>),</span>
-<span id="cb2-18"><a href="#cb2-18"></a>    Diámetro         <span class="ot">=</span> <span class="fu">diameter</span>(g),</span>
-<span id="cb2-19"><a href="#cb2-19"></a>    <span class="at">C_global         =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"global"</span>), <span class="dv">4</span>),</span>
-<span id="cb2-20"><a href="#cb2-20"></a>    <span class="at">C_promedio       =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"average"</span>), <span class="dv">4</span>),</span>
-<span id="cb2-21"><a href="#cb2-21"></a>    <span class="at">Componentes      =</span> comp<span class="sc">$</span>no,</span>
-<span id="cb2-22"><a href="#cb2-22"></a>    <span class="at">Comp_gigante_pct =</span> <span class="fu">round</span>(<span class="fu">max</span>(comp<span class="sc">$</span>csize) <span class="sc">/</span> <span class="fu">vcount</span>(g) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
-<span id="cb2-23"><a href="#cb2-23"></a>    <span class="at">Eficiencia       =</span> <span class="fu">round</span>(eficiencia, <span class="dv">4</span>)</span>
-<span id="cb2-24"><a href="#cb2-24"></a>  )</span>
-<span id="cb2-25"><a href="#cb2-25"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-label="1"></a>perfil_red <span class="ot">&lt;-</span> <span class="cf">function</span>(g) {</span>
+<span id="cb2-2"><a href="#cb2-2" aria-label="2"></a>  comp <span class="ot">&lt;-</span> <span class="fu">components</span>(g)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-label="3"></a>  </span>
+<span id="cb2-4"><a href="#cb2-4" aria-label="4"></a>  <span class="co"># Eficiencia: promedio de 1/d(i,j)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-label="5"></a>  d <span class="ot">&lt;-</span> <span class="fu">distances</span>(g)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-label="6"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-label="7"></a>  inv_d <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(d <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> <span class="fu">is.infinite</span>(d), <span class="dv">0</span>, <span class="dv">1</span> <span class="sc">/</span> d)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-label="8"></a>  eficiencia <span class="ot">&lt;-</span> <span class="fu">sum</span>(inv_d) <span class="sc">/</span> (n <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-label="9"></a>  </span>
+<span id="cb2-10"><a href="#cb2-10" aria-label="10"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb2-11"><a href="#cb2-11" aria-label="11"></a>    <span class="at">Nodos            =</span> <span class="fu">vcount</span>(g),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-label="12"></a>    <span class="at">Aristas          =</span> <span class="fu">ecount</span>(g),</span>
+<span id="cb2-13"><a href="#cb2-13" aria-label="13"></a>    <span class="at">Grado_medio      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">degree</span>(g)), <span class="dv">2</span>),</span>
+<span id="cb2-14"><a href="#cb2-14" aria-label="14"></a>    <span class="at">Grado_min        =</span> <span class="fu">min</span>(<span class="fu">degree</span>(g)),</span>
+<span id="cb2-15"><a href="#cb2-15" aria-label="15"></a>    <span class="at">Grado_max        =</span> <span class="fu">max</span>(<span class="fu">degree</span>(g)),</span>
+<span id="cb2-16"><a href="#cb2-16" aria-label="16"></a>    <span class="at">Densidad         =</span> <span class="fu">round</span>(<span class="fu">edge_density</span>(g), <span class="dv">4</span>),</span>
+<span id="cb2-17"><a href="#cb2-17" aria-label="17"></a>    <span class="at">Dist_media       =</span> <span class="fu">round</span>(<span class="fu">mean_distance</span>(g), <span class="dv">3</span>),</span>
+<span id="cb2-18"><a href="#cb2-18" aria-label="18"></a>    Diámetro         <span class="ot">=</span> <span class="fu">diameter</span>(g),</span>
+<span id="cb2-19"><a href="#cb2-19" aria-label="19"></a>    <span class="at">C_global         =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"global"</span>), <span class="dv">4</span>),</span>
+<span id="cb2-20"><a href="#cb2-20" aria-label="20"></a>    <span class="at">C_promedio       =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"average"</span>), <span class="dv">4</span>),</span>
+<span id="cb2-21"><a href="#cb2-21" aria-label="21"></a>    <span class="at">Componentes      =</span> comp<span class="sc">$</span>no,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-label="22"></a>    <span class="at">Comp_gigante_pct =</span> <span class="fu">round</span>(<span class="fu">max</span>(comp<span class="sc">$</span>csize) <span class="sc">/</span> <span class="fu">vcount</span>(g) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb2-23"><a href="#cb2-23" aria-label="23"></a>    <span class="at">Eficiencia       =</span> <span class="fu">round</span>(eficiencia, <span class="dv">4</span>)</span>
+<span id="cb2-24"><a href="#cb2-24" aria-label="24"></a>  )</span>
+<span id="cb2-25"><a href="#cb2-25" aria-label="25"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <p><strong>Paso 2:</strong> Generar las redes y calcular perfiles.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb3-2"><a href="#cb3-2"></a></span>
-<span id="cb3-3"><a href="#cb3-3"></a>redes_perfil <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb3-4"><a href="#cb3-4"></a>  <span class="st">"Erdős–Rényi"</span>     <span class="ot">=</span> <span class="fu">sample_gnp</span>(<span class="dv">200</span>, <span class="fl">0.03</span>),</span>
-<span id="cb3-5"><a href="#cb3-5"></a>  <span class="st">"Barabási–Albert"</span>  <span class="ot">=</span> <span class="fu">sample_pa</span>(<span class="dv">200</span>, <span class="at">m =</span> <span class="dv">2</span>, <span class="at">directed =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb3-6"><a href="#cb3-6"></a>  <span class="st">"Small-world"</span>      <span class="ot">=</span> <span class="fu">sample_smallworld</span>(<span class="dv">1</span>, <span class="dv">200</span>, <span class="at">nei =</span> <span class="dv">3</span>, <span class="at">p =</span> <span class="fl">0.05</span>),</span>
-<span id="cb3-7"><a href="#cb3-7"></a>  <span class="st">"Anillo"</span>           <span class="ot">=</span> <span class="fu">make_ring</span>(<span class="dv">200</span>),</span>
-<span id="cb3-8"><a href="#cb3-8"></a>  <span class="st">"Estrella"</span>         <span class="ot">=</span> <span class="fu">make_star</span>(<span class="dv">200</span>, <span class="at">mode =</span> <span class="st">"undirected"</span>)</span>
-<span id="cb3-9"><a href="#cb3-9"></a>)</span>
-<span id="cb3-10"><a href="#cb3-10"></a></span>
-<span id="cb3-11"><a href="#cb3-11"></a><span class="co"># Calcular el perfil de cada red</span></span>
-<span id="cb3-12"><a href="#cb3-12"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(redes_perfil, perfil_red))</span>
-<span id="cb3-13"><a href="#cb3-13"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">Red =</span> <span class="fu">names</span>(redes_perfil), perfiles)</span>
-<span id="cb3-14"><a href="#cb3-14"></a><span class="fu">rownames</span>(perfiles) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb3-15"><a href="#cb3-15"></a></span>
-<span id="cb3-16"><a href="#cb3-16"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(perfiles,</span>
-<span id="cb3-17"><a href="#cb3-17"></a>             <span class="at">caption =</span> <span class="st">"Perfil completo de cinco topologías con 200 nodos"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-label="1"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-label="2"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-label="3"></a>redes_perfil <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-label="4"></a>  <span class="st">"Erdős–Rényi"</span>     <span class="ot">=</span> <span class="fu">sample_gnp</span>(<span class="dv">200</span>, <span class="fl">0.03</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-label="5"></a>  <span class="st">"Barabási–Albert"</span>  <span class="ot">=</span> <span class="fu">sample_pa</span>(<span class="dv">200</span>, <span class="at">m =</span> <span class="dv">2</span>, <span class="at">directed =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-label="6"></a>  <span class="st">"Small-world"</span>      <span class="ot">=</span> <span class="fu">sample_smallworld</span>(<span class="dv">1</span>, <span class="dv">200</span>, <span class="at">nei =</span> <span class="dv">3</span>, <span class="at">p =</span> <span class="fl">0.05</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-label="7"></a>  <span class="st">"Anillo"</span>           <span class="ot">=</span> <span class="fu">make_ring</span>(<span class="dv">200</span>),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-label="8"></a>  <span class="st">"Estrella"</span>         <span class="ot">=</span> <span class="fu">make_star</span>(<span class="dv">200</span>, <span class="at">mode =</span> <span class="st">"undirected"</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-label="9"></a>)</span>
+<span id="cb3-10"><a href="#cb3-10" aria-label="10"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-label="11"></a><span class="co"># Calcular el perfil de cada red</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-label="12"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(redes_perfil, perfil_red))</span>
+<span id="cb3-13"><a href="#cb3-13" aria-label="13"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">Red =</span> <span class="fu">names</span>(redes_perfil), perfiles)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-label="14"></a><span class="fu">rownames</span>(perfiles) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-label="15"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-label="16"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(perfiles,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-label="17"></a>             <span class="at">caption =</span> <span class="st">"Perfil completo de cinco topologías con 200 nodos"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <table class="caption-top table table-sm table-striped small">
@@ -857,19 +860,19 @@ window.Quarto = {
 <div id="callout-7" class="callout-7-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Estructura de la función:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1"></a>simular_sir <span class="ot">&lt;-</span> <span class="cf">function</span>(g, <span class="at">beta =</span> <span class="fl">0.3</span>, <span class="at">gamma =</span> <span class="fl">0.1</span>, <span class="at">semilla =</span> <span class="dv">42</span>) {</span>
-<span id="cb5-2"><a href="#cb5-2"></a>  <span class="fu">set.seed</span>(semilla)</span>
-<span id="cb5-3"><a href="#cb5-3"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
-<span id="cb5-4"><a href="#cb5-4"></a>  estado <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">"S"</span>, n)  <span class="co"># S, I, R</span></span>
-<span id="cb5-5"><a href="#cb5-5"></a>  paciente_cero <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span>)</span>
-<span id="cb5-6"><a href="#cb5-6"></a>  estado[paciente_cero] <span class="ot">&lt;-</span> <span class="st">"I"</span></span>
-<span id="cb5-7"><a href="#cb5-7"></a>  historial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ronda =</span> <span class="dv">0</span>, <span class="at">S =</span> n<span class="dv">-1</span>, <span class="at">I =</span> <span class="dv">1</span>, <span class="at">R =</span> <span class="dv">0</span>)</span>
-<span id="cb5-8"><a href="#cb5-8"></a>  </span>
-<span id="cb5-9"><a href="#cb5-9"></a>  <span class="cf">while</span> (<span class="fu">sum</span>(estado <span class="sc">==</span> <span class="st">"I"</span>) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb5-10"><a href="#cb5-10"></a>    <span class="co"># ... contagio y recuperación ...</span></span>
-<span id="cb5-11"><a href="#cb5-11"></a>  }</span>
-<span id="cb5-12"><a href="#cb5-12"></a>  historial</span>
-<span id="cb5-13"><a href="#cb5-13"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-label="1"></a>simular_sir <span class="ot">&lt;-</span> <span class="cf">function</span>(g, <span class="at">beta =</span> <span class="fl">0.3</span>, <span class="at">gamma =</span> <span class="fl">0.1</span>, <span class="at">semilla =</span> <span class="dv">42</span>) {</span>
+<span id="cb5-2"><a href="#cb5-2" aria-label="2"></a>  <span class="fu">set.seed</span>(semilla)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-label="3"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-label="4"></a>  estado <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">"S"</span>, n)  <span class="co"># S, I, R</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-label="5"></a>  paciente_cero <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-label="6"></a>  estado[paciente_cero] <span class="ot">&lt;-</span> <span class="st">"I"</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-label="7"></a>  historial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ronda =</span> <span class="dv">0</span>, <span class="at">S =</span> n<span class="dv">-1</span>, <span class="at">I =</span> <span class="dv">1</span>, <span class="at">R =</span> <span class="dv">0</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-label="8"></a>  </span>
+<span id="cb5-9"><a href="#cb5-9" aria-label="9"></a>  <span class="cf">while</span> (<span class="fu">sum</span>(estado <span class="sc">==</span> <span class="st">"I"</span>) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb5-10"><a href="#cb5-10" aria-label="10"></a>    <span class="co"># ... contagio y recuperación ...</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-label="11"></a>  }</span>
+<span id="cb5-12"><a href="#cb5-12" aria-label="12"></a>  historial</span>
+<span id="cb5-13"><a href="#cb5-13" aria-label="13"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -928,9 +931,9 @@ window.Quarto = {
 <div id="callout-9" class="callout-9-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>El índice <span class="math inline">\(R\)</span> se calcula como el área bajo la curva del componente gigante vs.&nbsp;fracción eliminada. Usa la regla del trapecio:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1"></a>indice_R <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
-<span id="cb7-2"><a href="#cb7-2"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(x) <span class="sc">*</span> (y[<span class="sc">-</span><span class="fu">length</span>(y)] <span class="sc">+</span> y[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">/</span> <span class="dv">2</span>)</span>
-<span id="cb7-3"><a href="#cb7-3"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-label="1"></a>indice_R <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
+<span id="cb7-2"><a href="#cb7-2" aria-label="2"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(x) <span class="sc">*</span> (y[<span class="sc">-</span><span class="fu">length</span>(y)] <span class="sc">+</span> y[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-label="3"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Un <span class="math inline">\(R = 0.5\)</span> corresponde a una degradación lineal; <span class="math inline">\(R &gt; 0.5\)</span> indica robustez; <span class="math inline">\(R &lt; 0.5\)</span> indica fragilidad.</p>
 </div>
 </div>
@@ -979,12 +982,12 @@ window.Quarto = {
 <div id="callout-11" class="callout-11-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <p>Un ejemplo de definición:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1"></a>g <span class="ot">&lt;-</span> <span class="fu">graph_from_literal</span>(</span>
-<span id="cb8-2"><a href="#cb8-2"></a>  chile <span class="sc">--</span> tomate, chile <span class="sc">--</span> cebolla, chile <span class="sc">--</span> ajo,</span>
-<span id="cb8-3"><a href="#cb8-3"></a>  tomate <span class="sc">--</span> cebolla, tomate <span class="sc">--</span> cilantro, tomate <span class="sc">--</span> limón,</span>
-<span id="cb8-4"><a href="#cb8-4"></a>  aguacate <span class="sc">--</span> limón, aguacate <span class="sc">--</span> cilantro, aguacate <span class="sc">--</span> tomate, aguacate <span class="sc">--</span> sal,</span>
-<span id="cb8-5"><a href="#cb8-5"></a>  <span class="co"># ... continuar con más recetas</span></span>
-<span id="cb8-6"><a href="#cb8-6"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-label="1"></a>g <span class="ot">&lt;-</span> <span class="fu">graph_from_literal</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" aria-label="2"></a>  chile <span class="sc">--</span> tomate, chile <span class="sc">--</span> cebolla, chile <span class="sc">--</span> ajo,</span>
+<span id="cb8-3"><a href="#cb8-3" aria-label="3"></a>  tomate <span class="sc">--</span> cebolla, tomate <span class="sc">--</span> cilantro, tomate <span class="sc">--</span> limón,</span>
+<span id="cb8-4"><a href="#cb8-4" aria-label="4"></a>  aguacate <span class="sc">--</span> limón, aguacate <span class="sc">--</span> cilantro, aguacate <span class="sc">--</span> tomate, aguacate <span class="sc">--</span> sal,</span>
+<span id="cb8-5"><a href="#cb8-5" aria-label="5"></a>  <span class="co"># ... continuar con más recetas</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-label="6"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </div>
 </div>
@@ -1360,16 +1363,16 @@ window.Quarto = {
     }
     function toggleCodeHandler(show) {
       return function(e) {
-        const detailsSrc = window.document.querySelectorAll(".cell > details > .sourceCode");
-        for (let i=0; i<detailsSrc.length; i++) {
-          const details = detailsSrc[i].parentElement;
+        const cellDetails = window.document.querySelectorAll(".cell details.code-fold");
+        for (let i=0; i<cellDetails.length; i++) {
+          const details = cellDetails[i];
           if (show) {
             details.open = true;
           } else {
             details.removeAttribute("open");
           }
         }
-        const cellCodeDivs = window.document.querySelectorAll(".cell > .sourceCode");
+        const cellCodeDivs = window.document.querySelectorAll(".cell div.sourceCode.cell-code");
         const fromCls = show ? "hidden" : "unhidden";
         const toCls = show ? "unhidden" : "hidden";
         for (let i=0; i<cellCodeDivs.length; i++) {
@@ -1731,404 +1734,404 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10" data-shortcodes="false"><pre class="sourceCode numberSource markdown number-lines code-with-copy"><code class="sourceCode markdown"><span id="cb10-1"><a href="#cb10-1"></a><span class="fu"># Ejercicios integradores {#sec-ejercicios-integradores}</span></span>
-<span id="cb10-2"><a href="#cb10-2"></a></span>
-<span id="cb10-3"><a href="#cb10-3"></a>::: {.callout-note title="🎯 Propósito de este capítulo"}</span>
-<span id="cb10-4"><a href="#cb10-4"></a>Estos ejercicios combinan conceptos de **todos los capítulos anteriores**. Cada uno requiere que apliques múltiples herramientas: creación de redes, métricas de grado, distancias, clustering y robustez. Están diseñados para que los resuelvas de forma autónoma, simulando un análisis de redes completo.</span>
-<span id="cb10-5"><a href="#cb10-5"></a>:::</span>
-<span id="cb10-6"><a href="#cb10-6"></a></span>
-<span id="cb10-7"><a href="#cb10-7"></a><span class="fu">## Guía de dificultad {.unnumbered}</span></span>
-<span id="cb10-8"><a href="#cb10-8"></a></span>
-<span id="cb10-9"><a href="#cb10-9"></a><span class="pp">|</span> Nivel <span class="pp">|</span> Descripción <span class="pp">|</span> Tiempo estimado <span class="pp">|</span></span>
-<span id="cb10-10"><a href="#cb10-10"></a><span class="pp">|:-----:|-------------|:---------------:|</span></span>
-<span id="cb10-11"><a href="#cb10-11"></a><span class="pp">|</span> ⭐ <span class="pp">|</span> Aplica funciones directamente <span class="pp">|</span> 15–20 min <span class="pp">|</span></span>
-<span id="cb10-12"><a href="#cb10-12"></a><span class="pp">|</span> ⭐⭐ <span class="pp">|</span> Requiere combinar 2–3 conceptos <span class="pp">|</span> 30–45 min <span class="pp">|</span></span>
-<span id="cb10-13"><a href="#cb10-13"></a><span class="pp">|</span> ⭐⭐⭐ <span class="pp">|</span> Diseño experimental y análisis completo <span class="pp">|</span> 60–90 min <span class="pp">|</span></span>
-<span id="cb10-14"><a href="#cb10-14"></a></span>
-<span id="cb10-15"><a href="#cb10-15"></a><span class="fu">## Preparación del entorno</span></span>
-<span id="cb10-16"><a href="#cb10-16"></a></span>
-<span id="cb10-19"><a href="#cb10-19"></a><span class="in">```{r}</span></span>
-<span id="cb10-20"><a href="#cb10-20"></a><span class="co">#| label: setup-integradores</span></span>
-<span id="cb10-21"><a href="#cb10-21"></a></span>
-<span id="cb10-22"><a href="#cb10-22"></a><span class="fu">library</span>(igraph)</span>
-<span id="cb10-23"><a href="#cb10-23"></a><span class="fu">library</span>(poweRlaw)</span>
-<span id="cb10-24"><a href="#cb10-24"></a><span class="in">```</span></span>
-<span id="cb10-25"><a href="#cb10-25"></a></span>
-<span id="cb10-26"><a href="#cb10-26"></a>---</span>
-<span id="cb10-27"><a href="#cb10-27"></a></span>
-<span id="cb10-28"><a href="#cb10-28"></a><span class="fu">## Ejercicio integrador 1: Perfil completo de una red ⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-29"><a href="#cb10-29"></a></span>
-<span id="cb10-30"><a href="#cb10-30"></a>Crea una función <span class="in">`perfil_red()`</span> que reciba un grafo <span class="in">`g`</span> y devuelva un *data frame* con todas las métricas que hemos aprendido:</span>
-<span id="cb10-31"><a href="#cb10-31"></a></span>
-<span id="cb10-32"><a href="#cb10-32"></a><span class="ss">- </span>Número de nodos y aristas</span>
-<span id="cb10-33"><a href="#cb10-33"></a><span class="ss">- </span>Grado medio, mínimo y máximo</span>
-<span id="cb10-34"><a href="#cb10-34"></a><span class="ss">- </span>Densidad de aristas</span>
-<span id="cb10-35"><a href="#cb10-35"></a><span class="ss">- </span>Distancia media y diámetro</span>
-<span id="cb10-36"><a href="#cb10-36"></a><span class="ss">- </span>Clustering global y promedio</span>
-<span id="cb10-37"><a href="#cb10-37"></a><span class="ss">- </span>Número de componentes conectados</span>
-<span id="cb10-38"><a href="#cb10-38"></a><span class="ss">- </span>Tamaño del componente gigante (fracción)</span>
-<span id="cb10-39"><a href="#cb10-39"></a></span>
-<span id="cb10-40"><a href="#cb10-40"></a>Prueba tu función con las siguientes cinco redes (todas de 200 nodos):</span>
-<span id="cb10-41"><a href="#cb10-41"></a></span>
-<span id="cb10-42"><a href="#cb10-42"></a><span class="ss">1. </span>Erdős–Rényi con $p = 0.03$</span>
-<span id="cb10-43"><a href="#cb10-43"></a><span class="ss">2. </span>Barabási–Albert con $m = 2$</span>
-<span id="cb10-44"><a href="#cb10-44"></a><span class="ss">3. </span>*Small-world* con <span class="in">`nei = 3`</span>, $p = 0.05$</span>
-<span id="cb10-45"><a href="#cb10-45"></a><span class="ss">4. </span>Anillo</span>
-<span id="cb10-46"><a href="#cb10-46"></a><span class="ss">5. </span>Estrella</span>
-<span id="cb10-47"><a href="#cb10-47"></a></span>
-<span id="cb10-48"><a href="#cb10-48"></a>Presenta los resultados en una tabla comparativa y responde: ¿cuál red tiene la mejor combinación de distancia corta y clustering alto?</span>
-<span id="cb10-49"><a href="#cb10-49"></a></span>
-<span id="cb10-50"><a href="#cb10-50"></a>::: {.callout-tip title="📝 Solución" collapse="true"}</span>
-<span id="cb10-51"><a href="#cb10-51"></a></span>
-<span id="cb10-52"><a href="#cb10-52"></a>**Paso 1:** Definir la función.</span>
-<span id="cb10-53"><a href="#cb10-53"></a></span>
-<span id="cb10-56"><a href="#cb10-56"></a><span class="in">```{r}</span></span>
-<span id="cb10-57"><a href="#cb10-57"></a><span class="co">#| label: ej-int-1a</span></span>
-<span id="cb10-58"><a href="#cb10-58"></a></span>
-<span id="cb10-59"><a href="#cb10-59"></a>perfil_red <span class="ot">&lt;-</span> <span class="cf">function</span>(g) {</span>
-<span id="cb10-60"><a href="#cb10-60"></a>  comp <span class="ot">&lt;-</span> <span class="fu">components</span>(g)</span>
-<span id="cb10-61"><a href="#cb10-61"></a>  </span>
-<span id="cb10-62"><a href="#cb10-62"></a>  <span class="co"># Eficiencia: promedio de 1/d(i,j)</span></span>
-<span id="cb10-63"><a href="#cb10-63"></a>  d <span class="ot">&lt;-</span> <span class="fu">distances</span>(g)</span>
-<span id="cb10-64"><a href="#cb10-64"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
-<span id="cb10-65"><a href="#cb10-65"></a>  inv_d <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(d <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> <span class="fu">is.infinite</span>(d), <span class="dv">0</span>, <span class="dv">1</span> <span class="sc">/</span> d)</span>
-<span id="cb10-66"><a href="#cb10-66"></a>  eficiencia <span class="ot">&lt;-</span> <span class="fu">sum</span>(inv_d) <span class="sc">/</span> (n <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>))</span>
-<span id="cb10-67"><a href="#cb10-67"></a>  </span>
-<span id="cb10-68"><a href="#cb10-68"></a>  <span class="fu">data.frame</span>(</span>
-<span id="cb10-69"><a href="#cb10-69"></a>    <span class="at">Nodos            =</span> <span class="fu">vcount</span>(g),</span>
-<span id="cb10-70"><a href="#cb10-70"></a>    <span class="at">Aristas          =</span> <span class="fu">ecount</span>(g),</span>
-<span id="cb10-71"><a href="#cb10-71"></a>    <span class="at">Grado_medio      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">degree</span>(g)), <span class="dv">2</span>),</span>
-<span id="cb10-72"><a href="#cb10-72"></a>    <span class="at">Grado_min        =</span> <span class="fu">min</span>(<span class="fu">degree</span>(g)),</span>
-<span id="cb10-73"><a href="#cb10-73"></a>    <span class="at">Grado_max        =</span> <span class="fu">max</span>(<span class="fu">degree</span>(g)),</span>
-<span id="cb10-74"><a href="#cb10-74"></a>    <span class="at">Densidad         =</span> <span class="fu">round</span>(<span class="fu">edge_density</span>(g), <span class="dv">4</span>),</span>
-<span id="cb10-75"><a href="#cb10-75"></a>    <span class="at">Dist_media       =</span> <span class="fu">round</span>(<span class="fu">mean_distance</span>(g), <span class="dv">3</span>),</span>
-<span id="cb10-76"><a href="#cb10-76"></a>    Diámetro         <span class="ot">=</span> <span class="fu">diameter</span>(g),</span>
-<span id="cb10-77"><a href="#cb10-77"></a>    <span class="at">C_global         =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"global"</span>), <span class="dv">4</span>),</span>
-<span id="cb10-78"><a href="#cb10-78"></a>    <span class="at">C_promedio       =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"average"</span>), <span class="dv">4</span>),</span>
-<span id="cb10-79"><a href="#cb10-79"></a>    <span class="at">Componentes      =</span> comp<span class="sc">$</span>no,</span>
-<span id="cb10-80"><a href="#cb10-80"></a>    <span class="at">Comp_gigante_pct =</span> <span class="fu">round</span>(<span class="fu">max</span>(comp<span class="sc">$</span>csize) <span class="sc">/</span> <span class="fu">vcount</span>(g) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
-<span id="cb10-81"><a href="#cb10-81"></a>    <span class="at">Eficiencia       =</span> <span class="fu">round</span>(eficiencia, <span class="dv">4</span>)</span>
-<span id="cb10-82"><a href="#cb10-82"></a>  )</span>
-<span id="cb10-83"><a href="#cb10-83"></a>}</span>
-<span id="cb10-84"><a href="#cb10-84"></a><span class="in">```</span></span>
-<span id="cb10-85"><a href="#cb10-85"></a></span>
-<span id="cb10-86"><a href="#cb10-86"></a>**Paso 2:** Generar las redes y calcular perfiles.</span>
-<span id="cb10-87"><a href="#cb10-87"></a></span>
-<span id="cb10-90"><a href="#cb10-90"></a><span class="in">```{r}</span></span>
-<span id="cb10-91"><a href="#cb10-91"></a><span class="co">#| label: ej-int-1b</span></span>
-<span id="cb10-92"><a href="#cb10-92"></a></span>
-<span id="cb10-93"><a href="#cb10-93"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
-<span id="cb10-94"><a href="#cb10-94"></a></span>
-<span id="cb10-95"><a href="#cb10-95"></a>redes_perfil <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
-<span id="cb10-96"><a href="#cb10-96"></a>  <span class="st">"Erdős–Rényi"</span>     <span class="ot">=</span> <span class="fu">sample_gnp</span>(<span class="dv">200</span>, <span class="fl">0.03</span>),</span>
-<span id="cb10-97"><a href="#cb10-97"></a>  <span class="st">"Barabási–Albert"</span>  <span class="ot">=</span> <span class="fu">sample_pa</span>(<span class="dv">200</span>, <span class="at">m =</span> <span class="dv">2</span>, <span class="at">directed =</span> <span class="cn">FALSE</span>),</span>
-<span id="cb10-98"><a href="#cb10-98"></a>  <span class="st">"Small-world"</span>      <span class="ot">=</span> <span class="fu">sample_smallworld</span>(<span class="dv">1</span>, <span class="dv">200</span>, <span class="at">nei =</span> <span class="dv">3</span>, <span class="at">p =</span> <span class="fl">0.05</span>),</span>
-<span id="cb10-99"><a href="#cb10-99"></a>  <span class="st">"Anillo"</span>           <span class="ot">=</span> <span class="fu">make_ring</span>(<span class="dv">200</span>),</span>
-<span id="cb10-100"><a href="#cb10-100"></a>  <span class="st">"Estrella"</span>         <span class="ot">=</span> <span class="fu">make_star</span>(<span class="dv">200</span>, <span class="at">mode =</span> <span class="st">"undirected"</span>)</span>
-<span id="cb10-101"><a href="#cb10-101"></a>)</span>
-<span id="cb10-102"><a href="#cb10-102"></a></span>
-<span id="cb10-103"><a href="#cb10-103"></a><span class="co"># Calcular el perfil de cada red</span></span>
-<span id="cb10-104"><a href="#cb10-104"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(redes_perfil, perfil_red))</span>
-<span id="cb10-105"><a href="#cb10-105"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">Red =</span> <span class="fu">names</span>(redes_perfil), perfiles)</span>
-<span id="cb10-106"><a href="#cb10-106"></a><span class="fu">rownames</span>(perfiles) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
-<span id="cb10-107"><a href="#cb10-107"></a></span>
-<span id="cb10-108"><a href="#cb10-108"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(perfiles,</span>
-<span id="cb10-109"><a href="#cb10-109"></a>             <span class="at">caption =</span> <span class="st">"Perfil completo de cinco topologías con 200 nodos"</span>)</span>
-<span id="cb10-110"><a href="#cb10-110"></a><span class="in">```</span></span>
-<span id="cb10-111"><a href="#cb10-111"></a></span>
-<span id="cb10-112"><a href="#cb10-112"></a>**Interpretación:** La red *small-world* ofrece la mejor combinación de distancia corta y clustering alto. La estrella tiene la menor distancia media pero clustering cero. La red completa sería ideal en ambas métricas, pero requiere $\binom{200}{2} = 19{,}900$ aristas, mientras que la *small-world* logra un excelente balance con solo ~600.</span>
-<span id="cb10-113"><a href="#cb10-113"></a>:::</span>
-<span id="cb10-114"><a href="#cb10-114"></a></span>
-<span id="cb10-115"><a href="#cb10-115"></a>---</span>
-<span id="cb10-116"><a href="#cb10-116"></a></span>
-<span id="cb10-117"><a href="#cb10-117"></a><span class="fu">## Ejercicio integrador 2: Red social de una clase ⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-118"><a href="#cb10-118"></a></span>
-<span id="cb10-119"><a href="#cb10-119"></a>Diseña una red que represente las relaciones de colaboración en un grupo de 20 estudiantes. Las reglas son:</span>
-<span id="cb10-120"><a href="#cb10-120"></a></span>
-<span id="cb10-121"><a href="#cb10-121"></a><span class="ss">1. </span>Cada estudiante tiene un nombre (invéntalos o usa <span class="in">`paste0("Est_", 1:20)`</span>).</span>
-<span id="cb10-122"><a href="#cb10-122"></a><span class="ss">2. </span>Cada estudiante pertenece a uno de 4 equipos de proyecto (5 por equipo).</span>
-<span id="cb10-123"><a href="#cb10-123"></a><span class="ss">3. </span>Dentro de cada equipo, todos están conectados entre sí (clique).</span>
-<span id="cb10-124"><a href="#cb10-124"></a><span class="ss">4. </span>Entre equipos, agrega 8 conexiones aleatorias (simulando amistades inter-equipo).</span>
-<span id="cb10-125"><a href="#cb10-125"></a></span>
-<span id="cb10-126"><a href="#cb10-126"></a>Con la red construida:</span>
-<span id="cb10-127"><a href="#cb10-127"></a></span>
-<span id="cb10-128"><a href="#cb10-128"></a>a) Visualiza la red coloreando por equipo.</span>
-<span id="cb10-129"><a href="#cb10-129"></a>b) Calcula el clustering local de cada nodo. ¿Los nodos "puente" (con conexiones inter-equipo) tienen clustering diferente?</span>
-<span id="cb10-130"><a href="#cb10-130"></a>c) Encuentra el nodo con mayor *betweenness centrality*. ¿Es un puente?</span>
-<span id="cb10-131"><a href="#cb10-131"></a>d) Simula la eliminación de ese nodo. ¿Cómo cambian la distancia media y el número de componentes?</span>
-<span id="cb10-132"><a href="#cb10-132"></a></span>
-<span id="cb10-133"><a href="#cb10-133"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-134"><a href="#cb10-134"></a>Para crear los cliques por equipo, usa <span class="in">`make_full_graph(5)`</span> cuatro veces y luego <span class="in">`disjoint_union()`</span> para combinarlos. Después agrega las aristas inter-equipo con <span class="in">`add_edges()`</span>.</span>
-<span id="cb10-135"><a href="#cb10-135"></a>:::</span>
-<span id="cb10-136"><a href="#cb10-136"></a></span>
-<span id="cb10-137"><a href="#cb10-137"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-138"><a href="#cb10-138"></a>Los colores por equipo se asignan fácilmente: <span class="in">`V(g)$color &lt;- rep(c("tomato", "skyblue", "gold", "lightgreen"), each = 5)`</span>. La *betweenness centrality* se calcula con <span class="in">`betweenness(g)`</span>.</span>
-<span id="cb10-139"><a href="#cb10-139"></a>:::</span>
-<span id="cb10-140"><a href="#cb10-140"></a></span>
-<span id="cb10-141"><a href="#cb10-141"></a>::: {.callout-note title="💡 Pista 3 — Pseudocódigo" collapse="true"}</span>
-<span id="cb10-142"><a href="#cb10-142"></a><span class="in">```</span></span>
-<span id="cb10-143"><a href="#cb10-143"></a><span class="in">1. set.seed(42)</span></span>
-<span id="cb10-144"><a href="#cb10-144"></a><span class="in">2. # Crear 4 cliques</span></span>
-<span id="cb10-145"><a href="#cb10-145"></a><span class="in">3. equipos &lt;- disjoint_union(make_full_graph(5), make_full_graph(5),</span></span>
-<span id="cb10-146"><a href="#cb10-146"></a><span class="in">4.                           make_full_graph(5), make_full_graph(5))</span></span>
-<span id="cb10-147"><a href="#cb10-147"></a><span class="in">5. V(equipos)$name &lt;- paste0("Est_", 1:20)</span></span>
-<span id="cb10-148"><a href="#cb10-148"></a><span class="in">6. V(equipos)$equipo &lt;- rep(1:4, each = 5)</span></span>
-<span id="cb10-149"><a href="#cb10-149"></a><span class="in">7. V(equipos)$color &lt;- rep(c("tomato","skyblue","gold","lightgreen"), each=5)</span></span>
-<span id="cb10-150"><a href="#cb10-150"></a><span class="in">8. </span></span>
-<span id="cb10-151"><a href="#cb10-151"></a><span class="in">9. # Agregar 8 conexiones inter-equipo aleatorias</span></span>
-<span id="cb10-152"><a href="#cb10-152"></a><span class="in">10. for (k in 1:8) {</span></span>
-<span id="cb10-153"><a href="#cb10-153"></a><span class="in">11.   e1 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
-<span id="cb10-154"><a href="#cb10-154"></a><span class="in">12.   e2 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
-<span id="cb10-155"><a href="#cb10-155"></a><span class="in">13.   while (V(equipos)$equipo[e1] == V(equipos)$equipo[e2]) {</span></span>
-<span id="cb10-156"><a href="#cb10-156"></a><span class="in">14.     e2 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
-<span id="cb10-157"><a href="#cb10-157"></a><span class="in">15.   }</span></span>
-<span id="cb10-158"><a href="#cb10-158"></a><span class="in">16.   equipos &lt;- add_edges(equipos, c(e1, e2))</span></span>
-<span id="cb10-159"><a href="#cb10-159"></a><span class="in">17. }</span></span>
-<span id="cb10-160"><a href="#cb10-160"></a><span class="in">18. </span></span>
-<span id="cb10-161"><a href="#cb10-161"></a><span class="in">19. plot(equipos)</span></span>
-<span id="cb10-162"><a href="#cb10-162"></a><span class="in">20. betweenness(equipos)</span></span>
-<span id="cb10-163"><a href="#cb10-163"></a><span class="in">21. transitivity(equipos, type = "local")</span></span>
-<span id="cb10-164"><a href="#cb10-164"></a><span class="in">```</span></span>
-<span id="cb10-165"><a href="#cb10-165"></a>:::</span>
-<span id="cb10-166"><a href="#cb10-166"></a></span>
-<span id="cb10-167"><a href="#cb10-167"></a>---</span>
-<span id="cb10-168"><a href="#cb10-168"></a></span>
-<span id="cb10-169"><a href="#cb10-169"></a><span class="fu">## Ejercicio integrador 3: Epidemia en tres topologías ⭐⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-170"><a href="#cb10-170"></a></span>
-<span id="cb10-171"><a href="#cb10-171"></a>Simula una epidemia SIR (*Susceptible → Infectado → Recuperado*) simplificada en tres tipos de red con 500 nodos: ER ($p = 0.01$), BA ($m = 2$) y *small-world* (<span class="in">`nei = 3`</span>, $p = 0.1$).</span>
-<span id="cb10-172"><a href="#cb10-172"></a></span>
-<span id="cb10-173"><a href="#cb10-173"></a>**Reglas de la epidemia (por ronda):**</span>
-<span id="cb10-174"><a href="#cb10-174"></a></span>
-<span id="cb10-175"><a href="#cb10-175"></a><span class="ss">1. </span>Comienza con 1 nodo infectado al azar.</span>
-<span id="cb10-176"><a href="#cb10-176"></a><span class="ss">2. </span>Cada nodo infectado contagia a cada vecino susceptible con probabilidad $\beta = 0.3$.</span>
-<span id="cb10-177"><a href="#cb10-177"></a><span class="ss">3. </span>Cada nodo infectado se recupera (y se vuelve inmune) con probabilidad $\gamma = 0.1$.</span>
-<span id="cb10-178"><a href="#cb10-178"></a><span class="ss">4. </span>La epidemia termina cuando no quedan infectados.</span>
-<span id="cb10-179"><a href="#cb10-179"></a></span>
-<span id="cb10-180"><a href="#cb10-180"></a>**Tareas:**</span>
-<span id="cb10-181"><a href="#cb10-181"></a></span>
-<span id="cb10-182"><a href="#cb10-182"></a>a) Implementa la simulación como una función <span class="in">`simular_sir(g, beta, gamma, semilla)`</span>.</span>
-<span id="cb10-183"><a href="#cb10-183"></a>b) Ejecuta 20 realizaciones por red. Registra el número final de recuperados (= total de infectados acumulados).</span>
-<span id="cb10-184"><a href="#cb10-184"></a>c) Presenta boxplots del total de infectados por tipo de red.</span>
-<span id="cb10-185"><a href="#cb10-185"></a>d) ¿En qué red se propaga más rápido la epidemia? ¿En cuál infecta a más personas en total?</span>
-<span id="cb10-186"><a href="#cb10-186"></a>e) Relaciona los resultados con las métricas de distancia y clustering de cada red.</span>
-<span id="cb10-187"><a href="#cb10-187"></a></span>
-<span id="cb10-188"><a href="#cb10-188"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-189"><a href="#cb10-189"></a>Usa tres vectores de estado: <span class="in">`S`</span>, <span class="in">`I`</span>, <span class="in">`R`</span> (lógicos o numéricos). En cada ronda, para cada infectado, recorre sus vecinos con <span class="in">`neighbors(g, v)`</span> y contagia con <span class="in">`rbinom(1, 1, beta)`</span>.</span>
-<span id="cb10-190"><a href="#cb10-190"></a>:::</span>
-<span id="cb10-191"><a href="#cb10-191"></a></span>
-<span id="cb10-192"><a href="#cb10-192"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-193"><a href="#cb10-193"></a>Estructura de la función:</span>
-<span id="cb10-194"><a href="#cb10-194"></a><span class="in">```r</span></span>
-<span id="cb10-195"><a href="#cb10-195"></a>simular_sir <span class="ot">&lt;-</span> <span class="cf">function</span>(g, <span class="at">beta =</span> <span class="fl">0.3</span>, <span class="at">gamma =</span> <span class="fl">0.1</span>, <span class="at">semilla =</span> <span class="dv">42</span>) {</span>
-<span id="cb10-196"><a href="#cb10-196"></a>  <span class="fu">set.seed</span>(semilla)</span>
-<span id="cb10-197"><a href="#cb10-197"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
-<span id="cb10-198"><a href="#cb10-198"></a>  estado <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">"S"</span>, n)  <span class="co"># S, I, R</span></span>
-<span id="cb10-199"><a href="#cb10-199"></a>  paciente_cero <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span>)</span>
-<span id="cb10-200"><a href="#cb10-200"></a>  estado[paciente_cero] <span class="ot">&lt;-</span> <span class="st">"I"</span></span>
-<span id="cb10-201"><a href="#cb10-201"></a>  historial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ronda =</span> <span class="dv">0</span>, <span class="at">S =</span> n<span class="dv">-1</span>, <span class="at">I =</span> <span class="dv">1</span>, <span class="at">R =</span> <span class="dv">0</span>)</span>
-<span id="cb10-202"><a href="#cb10-202"></a>  </span>
-<span id="cb10-203"><a href="#cb10-203"></a>  <span class="cf">while</span> (<span class="fu">sum</span>(estado <span class="sc">==</span> <span class="st">"I"</span>) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
-<span id="cb10-204"><a href="#cb10-204"></a>    <span class="co"># ... contagio y recuperación ...</span></span>
-<span id="cb10-205"><a href="#cb10-205"></a>  }</span>
-<span id="cb10-206"><a href="#cb10-206"></a>  historial</span>
-<span id="cb10-207"><a href="#cb10-207"></a>}</span>
-<span id="cb10-208"><a href="#cb10-208"></a><span class="in">```</span></span>
-<span id="cb10-209"><a href="#cb10-209"></a>:::</span>
-<span id="cb10-210"><a href="#cb10-210"></a></span>
-<span id="cb10-211"><a href="#cb10-211"></a>::: {.callout-note title="💡 Pista 3 — Pseudocódigo" collapse="true"}</span>
-<span id="cb10-212"><a href="#cb10-212"></a><span class="in">```</span></span>
-<span id="cb10-213"><a href="#cb10-213"></a><span class="in">Para cada ronda mientras haya infectados:</span></span>
-<span id="cb10-214"><a href="#cb10-214"></a><span class="in">  1. nuevos_infectados &lt;- c()</span></span>
-<span id="cb10-215"><a href="#cb10-215"></a><span class="in">  2. Para cada nodo infectado v:</span></span>
-<span id="cb10-216"><a href="#cb10-216"></a><span class="in">     a) Para cada vecino u de v:</span></span>
-<span id="cb10-217"><a href="#cb10-217"></a><span class="in">        - Si u es susceptible y runif(1) &lt; beta:</span></span>
-<span id="cb10-218"><a href="#cb10-218"></a><span class="in">          nuevos_infectados &lt;- c(nuevos_infectados, u)</span></span>
-<span id="cb10-219"><a href="#cb10-219"></a><span class="in">     b) Si runif(1) &lt; gamma: estado[v] &lt;- "R"</span></span>
-<span id="cb10-220"><a href="#cb10-220"></a><span class="in">  3. estado[nuevos_infectados] &lt;- "I"</span></span>
-<span id="cb10-221"><a href="#cb10-221"></a><span class="in">  4. Registrar conteos S, I, R</span></span>
-<span id="cb10-222"><a href="#cb10-222"></a><span class="in">```</span></span>
-<span id="cb10-223"><a href="#cb10-223"></a></span>
-<span id="cb10-224"><a href="#cb10-224"></a>La red BA debería propagar más rápido (distancia corta, hubs actúan como super-propagadores). La *small-world* debería alcanzar más personas en total (clustering alto = propagación local eficiente + atajos para propagación global).</span>
-<span id="cb10-225"><a href="#cb10-225"></a>:::</span>
-<span id="cb10-226"><a href="#cb10-226"></a></span>
-<span id="cb10-227"><a href="#cb10-227"></a>---</span>
-<span id="cb10-228"><a href="#cb10-228"></a></span>
-<span id="cb10-229"><a href="#cb10-229"></a><span class="fu">## Ejercicio integrador 4: Análisis de robustez comparativo completo ⭐⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-230"><a href="#cb10-230"></a></span>
-<span id="cb10-231"><a href="#cb10-231"></a>Realiza un análisis de robustez exhaustivo de tres redes de 300 nodos: ER ($p = 0.02$), BA ($m = 2$) y *small-world* (<span class="in">`nei = 3`</span>, $p = 0.1$).</span>
-<span id="cb10-232"><a href="#cb10-232"></a></span>
-<span id="cb10-233"><a href="#cb10-233"></a>**Tareas:**</span>
-<span id="cb10-234"><a href="#cb10-234"></a></span>
-<span id="cb10-235"><a href="#cb10-235"></a>a) Para cada red, ejecuta:</span>
-<span id="cb10-236"><a href="#cb10-236"></a><span class="ss">   - </span>10 simulaciones de fallos aleatorios (eliminando hasta el 50% de nodos).</span>
-<span id="cb10-237"><a href="#cb10-237"></a><span class="ss">   - </span>1 simulación de ataque dirigido por grado (determinista).</span>
-<span id="cb10-238"><a href="#cb10-238"></a><span class="ss">   - </span>1 simulación de ataque dirigido por *betweenness*.</span>
-<span id="cb10-239"><a href="#cb10-239"></a></span>
-<span id="cb10-240"><a href="#cb10-240"></a>b) Genera un panel de 6 gráficos (3 redes × 2 escenarios: fallo vs. ataque) mostrando la evolución del componente gigante. Para los fallos, incluye la media y la banda de ± 1 DE.</span>
-<span id="cb10-241"><a href="#cb10-241"></a></span>
-<span id="cb10-242"><a href="#cb10-242"></a>c) Calcula el "índice de robustez" $R$ (área bajo la curva del componente gigante) para cada escenario y presenta una tabla resumen.</span>
-<span id="cb10-243"><a href="#cb10-243"></a></span>
-<span id="cb10-244"><a href="#cb10-244"></a>d) Redacta un párrafo de conclusiones comparando las tres topologías.</span>
-<span id="cb10-245"><a href="#cb10-245"></a></span>
-<span id="cb10-246"><a href="#cb10-246"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-247"><a href="#cb10-247"></a>El índice $R$ se calcula como el área bajo la curva del componente gigante vs. fracción eliminada. Usa la regla del trapecio:</span>
-<span id="cb10-248"><a href="#cb10-248"></a><span class="in">```r</span></span>
-<span id="cb10-249"><a href="#cb10-249"></a>indice_R <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
-<span id="cb10-250"><a href="#cb10-250"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(x) <span class="sc">*</span> (y[<span class="sc">-</span><span class="fu">length</span>(y)] <span class="sc">+</span> y[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">/</span> <span class="dv">2</span>)</span>
-<span id="cb10-251"><a href="#cb10-251"></a>}</span>
-<span id="cb10-252"><a href="#cb10-252"></a><span class="in">```</span></span>
-<span id="cb10-253"><a href="#cb10-253"></a>Un $R = 0.5$ corresponde a una degradación lineal; $R &gt; 0.5$ indica robustez; $R &lt; 0.5$ indica fragilidad.</span>
-<span id="cb10-254"><a href="#cb10-254"></a>:::</span>
-<span id="cb10-255"><a href="#cb10-255"></a></span>
-<span id="cb10-256"><a href="#cb10-256"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-257"><a href="#cb10-257"></a>Para el panel de 6 gráficos, usa <span class="in">`par(mfrow = c(2, 3))`</span>. Fila superior: fallos aleatorios. Fila inferior: ataques. Columnas: ER, BA, SW.</span>
-<span id="cb10-258"><a href="#cb10-258"></a>:::</span>
-<span id="cb10-259"><a href="#cb10-259"></a></span>
-<span id="cb10-260"><a href="#cb10-260"></a>---</span>
-<span id="cb10-261"><a href="#cb10-261"></a></span>
-<span id="cb10-262"><a href="#cb10-262"></a><span class="fu">## Ejercicio integrador 5: Red de ingredientes ⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-263"><a href="#cb10-263"></a></span>
-<span id="cb10-264"><a href="#cb10-264"></a>Diseña una red donde los nodos representen 15 ingredientes de cocina mexicana y las aristas indiquen que dos ingredientes aparecen juntos en al menos una receta.</span>
-<span id="cb10-265"><a href="#cb10-265"></a></span>
-<span id="cb10-266"><a href="#cb10-266"></a>**Ingredientes sugeridos:** chile, tomate, cebolla, ajo, cilantro, limón, aguacate, frijol, maíz, queso, crema, pollo, arroz, tortilla, sal.</span>
-<span id="cb10-267"><a href="#cb10-267"></a></span>
-<span id="cb10-268"><a href="#cb10-268"></a>**Tareas:**</span>
-<span id="cb10-269"><a href="#cb10-269"></a></span>
-<span id="cb10-270"><a href="#cb10-270"></a>a) Define las conexiones manualmente con <span class="in">`graph_from_literal()`</span> basándote en recetas reales (salsa mexicana, guacamole, tacos, enchiladas, arroz rojo, etc.).</span>
-<span id="cb10-271"><a href="#cb10-271"></a>b) Visualiza la red con tamaño de nodo proporcional al grado.</span>
-<span id="cb10-272"><a href="#cb10-272"></a>c) ¿Cuál es el ingrediente más "central" (mayor grado)? ¿Coincide con tu intuición culinaria?</span>
-<span id="cb10-273"><a href="#cb10-273"></a>d) Calcula la distancia media. ¿Los ingredientes están "cerca" unos de otros?</span>
-<span id="cb10-274"><a href="#cb10-274"></a>e) Identifica si hay comunidades usando <span class="in">`cluster_louvain()`</span> o <span class="in">`cluster_walktrap()`</span>. ¿Las comunidades corresponden a tipos de ingrediente (proteínas, vegetales, condimentos)?</span>
-<span id="cb10-275"><a href="#cb10-275"></a>f) Elimina el ingrediente más conectado. ¿Cómo cambia la estructura de la red?</span>
-<span id="cb10-276"><a href="#cb10-276"></a></span>
-<span id="cb10-277"><a href="#cb10-277"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-278"><a href="#cb10-278"></a>Un ejemplo de definición:</span>
-<span id="cb10-279"><a href="#cb10-279"></a><span class="in">```r</span></span>
-<span id="cb10-280"><a href="#cb10-280"></a>g <span class="ot">&lt;-</span> <span class="fu">graph_from_literal</span>(</span>
-<span id="cb10-281"><a href="#cb10-281"></a>  chile <span class="sc">--</span> tomate, chile <span class="sc">--</span> cebolla, chile <span class="sc">--</span> ajo,</span>
-<span id="cb10-282"><a href="#cb10-282"></a>  tomate <span class="sc">--</span> cebolla, tomate <span class="sc">--</span> cilantro, tomate <span class="sc">--</span> limón,</span>
-<span id="cb10-283"><a href="#cb10-283"></a>  aguacate <span class="sc">--</span> limón, aguacate <span class="sc">--</span> cilantro, aguacate <span class="sc">--</span> tomate, aguacate <span class="sc">--</span> sal,</span>
-<span id="cb10-284"><a href="#cb10-284"></a>  <span class="co"># ... continuar con más recetas</span></span>
-<span id="cb10-285"><a href="#cb10-285"></a>)</span>
-<span id="cb10-286"><a href="#cb10-286"></a><span class="in">```</span></span>
-<span id="cb10-287"><a href="#cb10-287"></a>:::</span>
-<span id="cb10-288"><a href="#cb10-288"></a></span>
-<span id="cb10-289"><a href="#cb10-289"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-290"><a href="#cb10-290"></a>Para detectar comunidades: <span class="in">`com &lt;- cluster_walktrap(g)`</span> y luego <span class="in">`membership(com)`</span> te da el grupo de cada nodo. Colorea con <span class="in">`V(g)$color &lt;- membership(com)`</span>.</span>
-<span id="cb10-291"><a href="#cb10-291"></a>:::</span>
-<span id="cb10-292"><a href="#cb10-292"></a></span>
-<span id="cb10-293"><a href="#cb10-293"></a>---</span>
-<span id="cb10-294"><a href="#cb10-294"></a></span>
-<span id="cb10-295"><a href="#cb10-295"></a><span class="fu">## Ejercicio integrador 6: Construir desde archivo ⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-296"><a href="#cb10-296"></a></span>
-<span id="cb10-297"><a href="#cb10-297"></a>Crea dos archivos CSV: uno de nodos y otro de aristas para representar una red de colaboración entre 12 investigadores.</span>
-<span id="cb10-298"><a href="#cb10-298"></a></span>
-<span id="cb10-299"><a href="#cb10-299"></a>**Archivo `nodos.csv`:**</span>
-<span id="cb10-300"><a href="#cb10-300"></a></span>
-<span id="cb10-301"><a href="#cb10-301"></a><span class="pp">|</span> id <span class="pp">|</span> nombre <span class="pp">|</span> departamento <span class="pp">|</span> publicaciones <span class="pp">|</span></span>
-<span id="cb10-302"><a href="#cb10-302"></a><span class="pp">|----|--------|-------------|---------------|</span></span>
-<span id="cb10-303"><a href="#cb10-303"></a><span class="pp">|</span> 1 <span class="pp">|</span> Ana <span class="pp">|</span> Biología <span class="pp">|</span> 15 <span class="pp">|</span></span>
-<span id="cb10-304"><a href="#cb10-304"></a><span class="pp">|</span> 2 <span class="pp">|</span> Beto <span class="pp">|</span> Física <span class="pp">|</span> 22 <span class="pp">|</span></span>
-<span id="cb10-305"><a href="#cb10-305"></a><span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span></span>
-<span id="cb10-306"><a href="#cb10-306"></a></span>
-<span id="cb10-307"><a href="#cb10-307"></a>**Archivo `aristas.csv`:**</span>
-<span id="cb10-308"><a href="#cb10-308"></a></span>
-<span id="cb10-309"><a href="#cb10-309"></a><span class="pp">|</span> from <span class="pp">|</span> to <span class="pp">|</span> peso <span class="pp">|</span></span>
-<span id="cb10-310"><a href="#cb10-310"></a><span class="pp">|------|-----|------|</span></span>
-<span id="cb10-311"><a href="#cb10-311"></a><span class="pp">|</span> 1 <span class="pp">|</span> 2 <span class="pp">|</span> 3 <span class="pp">|</span></span>
-<span id="cb10-312"><a href="#cb10-312"></a><span class="pp">|</span> 1 <span class="pp">|</span> 5 <span class="pp">|</span> 1 <span class="pp">|</span></span>
-<span id="cb10-313"><a href="#cb10-313"></a><span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span></span>
-<span id="cb10-314"><a href="#cb10-314"></a></span>
-<span id="cb10-315"><a href="#cb10-315"></a>**Tareas:**</span>
-<span id="cb10-316"><a href="#cb10-316"></a></span>
-<span id="cb10-317"><a href="#cb10-317"></a>a) Crea ambos archivos con <span class="in">`write.csv()`</span> y léelos con <span class="in">`read.csv()`</span>.</span>
-<span id="cb10-318"><a href="#cb10-318"></a>b) Construye la red con <span class="in">`graph_from_data_frame(d = aristas, vertices = nodos, directed = FALSE)`</span>.</span>
-<span id="cb10-319"><a href="#cb10-319"></a>c) Limpia la red con <span class="in">`simplify()`</span>.</span>
-<span id="cb10-320"><a href="#cb10-320"></a>d) Visualiza con tamaño proporcional a publicaciones y color por departamento.</span>
-<span id="cb10-321"><a href="#cb10-321"></a>e) Calcula el perfil completo (usa <span class="in">`perfil_red()`</span> del Ejercicio 1 si lo resolviste).</span>
-<span id="cb10-322"><a href="#cb10-322"></a>f) ¿Quién es el investigador más central por *betweenness*? ¿Conecta departamentos diferentes?</span>
-<span id="cb10-323"><a href="#cb10-323"></a></span>
-<span id="cb10-324"><a href="#cb10-324"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-325"><a href="#cb10-325"></a>Diseña la red pensando en que las colaboraciones inter-departamento sean menos frecuentes que las intra-departamento. Así la detección de comunidades debería encontrar los departamentos.</span>
-<span id="cb10-326"><a href="#cb10-326"></a>:::</span>
-<span id="cb10-327"><a href="#cb10-327"></a></span>
-<span id="cb10-328"><a href="#cb10-328"></a>---</span>
-<span id="cb10-329"><a href="#cb10-329"></a></span>
-<span id="cb10-330"><a href="#cb10-330"></a><span class="fu">## Ejercicio integrador 7: Power-law en el mundo real ⭐⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-331"><a href="#cb10-331"></a></span>
-<span id="cb10-332"><a href="#cb10-332"></a>Genera una red BA de 5000 nodos con $m = 2$. Realiza un análisis completo de su distribución de grado:</span>
-<span id="cb10-333"><a href="#cb10-333"></a></span>
-<span id="cb10-334"><a href="#cb10-334"></a>a) Histograma de grado con ejes lineales.</span>
-<span id="cb10-335"><a href="#cb10-335"></a>b) Histograma con eje y logarítmico.</span>
-<span id="cb10-336"><a href="#cb10-336"></a>c) Gráfico log-log de la distribución de grado (CCDF).</span>
-<span id="cb10-337"><a href="#cb10-337"></a>d) Ajuste de ley de potencia con <span class="in">`poweRlaw`</span>: reporta $\gamma$ y $x_{\min}$.</span>
-<span id="cb10-338"><a href="#cb10-338"></a>e) Superpón el ajuste sobre el gráfico CCDF.</span>
-<span id="cb10-339"><a href="#cb10-339"></a>f) Compara con una red ER del mismo tamaño: ¿el ajuste *power-law* tiene sentido para la red ER?</span>
-<span id="cb10-340"><a href="#cb10-340"></a>g) Identifica los 20 *hubs* principales. ¿Qué fracción de las aristas totales concentran?</span>
-<span id="cb10-341"><a href="#cb10-341"></a>h) Elimina los 20 *hubs* y recalcula la distribución de grado. ¿Sigue siendo *power-law*?</span>
-<span id="cb10-342"><a href="#cb10-342"></a></span>
-<span id="cb10-343"><a href="#cb10-343"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-344"><a href="#cb10-344"></a>Para la fracción de aristas de los *hubs*: `sum(degree(g)[top_20]) / (2 * ecount(g))`. Se divide entre $2m$ porque cada arista contribuye al grado de dos nodos (posible sobreconteo si los *hubs* están conectados entre sí).</span>
-<span id="cb10-345"><a href="#cb10-345"></a>:::</span>
-<span id="cb10-346"><a href="#cb10-346"></a></span>
-<span id="cb10-347"><a href="#cb10-347"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-348"><a href="#cb10-348"></a>Después de eliminar los *hubs*, la cola de la distribución debería "recortarse" pero el cuerpo debería seguir mostrando un patrón *power-law* con un $x_{\min}$ diferente. Las redes BA son *scale-free* en su estructura, no solo en unos pocos nodos.</span>
-<span id="cb10-349"><a href="#cb10-349"></a>:::</span>
-<span id="cb10-350"><a href="#cb10-350"></a></span>
-<span id="cb10-351"><a href="#cb10-351"></a>---</span>
-<span id="cb10-352"><a href="#cb10-352"></a></span>
-<span id="cb10-353"><a href="#cb10-353"></a><span class="fu">## Ejercicio integrador 8: Diseña tu propia red ⭐⭐⭐ {.unnumbered}</span></span>
-<span id="cb10-354"><a href="#cb10-354"></a></span>
-<span id="cb10-355"><a href="#cb10-355"></a>Elige un sistema real que te interese (ejemplos: red de transporte de tu ciudad, red de personajes de una serie/película, red de interacciones en un ecosistema, red de citas entre artículos científicos) y modélalo como una red.</span>
-<span id="cb10-356"><a href="#cb10-356"></a></span>
-<span id="cb10-357"><a href="#cb10-357"></a>**Requisitos mínimos del análisis:**</span>
-<span id="cb10-358"><a href="#cb10-358"></a></span>
-<span id="cb10-359"><a href="#cb10-359"></a><span class="ss">1. </span>**Construcción:** Al menos 20 nodos y aristas definidas con sentido.</span>
-<span id="cb10-360"><a href="#cb10-360"></a><span class="ss">2. </span>**Visualización:** Red con atributos visuales (color, tamaño, etiquetas).</span>
-<span id="cb10-361"><a href="#cb10-361"></a><span class="ss">3. </span>**Métricas básicas:** Grado, distancia media, diámetro, clustering.</span>
-<span id="cb10-362"><a href="#cb10-362"></a><span class="ss">4. </span>**Distribución de grado:** Histograma y gráfico log-log.</span>
-<span id="cb10-363"><a href="#cb10-363"></a><span class="ss">5. </span>**Comunidades:** Detección con al menos un algoritmo.</span>
-<span id="cb10-364"><a href="#cb10-364"></a><span class="ss">6. </span>**Robustez:** Simulación de fallo aleatorio y ataque dirigido.</span>
-<span id="cb10-365"><a href="#cb10-365"></a><span class="ss">7. </span>**Interpretación:** Para cada métrica, explica qué significa en el contexto de tu sistema real.</span>
-<span id="cb10-366"><a href="#cb10-366"></a></span>
-<span id="cb10-367"><a href="#cb10-367"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
-<span id="cb10-368"><a href="#cb10-368"></a>Si no sabes qué sistema elegir, estas son opciones accesibles:</span>
-<span id="cb10-369"><a href="#cb10-369"></a></span>
-<span id="cb10-370"><a href="#cb10-370"></a><span class="ss">- </span>**Red de personajes de Harry Potter:** Nodos = personajes, aristas = aparecen juntos en una escena.</span>
-<span id="cb10-371"><a href="#cb10-371"></a><span class="ss">- </span>**Red de metro/transporte:** Nodos = estaciones, aristas = líneas directas.</span>
-<span id="cb10-372"><a href="#cb10-372"></a><span class="ss">- </span>**Red de playlist:** Nodos = canciones, aristas = aparecen en la misma playlist.</span>
-<span id="cb10-373"><a href="#cb10-373"></a><span class="ss">- </span>**Red de ingredientes:** Similar al Ejercicio 5 pero con tu cocina favorita.</span>
-<span id="cb10-374"><a href="#cb10-374"></a>:::</span>
-<span id="cb10-375"><a href="#cb10-375"></a></span>
-<span id="cb10-376"><a href="#cb10-376"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
-<span id="cb10-377"><a href="#cb10-377"></a>Estructura sugerida del reporte:</span>
-<span id="cb10-378"><a href="#cb10-378"></a></span>
-<span id="cb10-379"><a href="#cb10-379"></a><span class="in">```</span></span>
-<span id="cb10-380"><a href="#cb10-380"></a><span class="in">## 1. Descripción del sistema</span></span>
-<span id="cb10-381"><a href="#cb10-381"></a><span class="in">## 2. Construcción de la red</span></span>
-<span id="cb10-382"><a href="#cb10-382"></a><span class="in">## 3. Visualización</span></span>
-<span id="cb10-383"><a href="#cb10-383"></a><span class="in">## 4. Análisis de métricas</span></span>
-<span id="cb10-384"><a href="#cb10-384"></a><span class="in">## 5. Distribución de grado</span></span>
-<span id="cb10-385"><a href="#cb10-385"></a><span class="in">## 6. Detección de comunidades</span></span>
-<span id="cb10-386"><a href="#cb10-386"></a><span class="in">## 7. Análisis de robustez</span></span>
-<span id="cb10-387"><a href="#cb10-387"></a><span class="in">## 8. Conclusiones</span></span>
-<span id="cb10-388"><a href="#cb10-388"></a><span class="in">```</span></span>
-<span id="cb10-389"><a href="#cb10-389"></a>:::</span>
-<span id="cb10-390"><a href="#cb10-390"></a></span>
-<span id="cb10-391"><a href="#cb10-391"></a>---</span>
-<span id="cb10-392"><a href="#cb10-392"></a></span>
-<span id="cb10-393"><a href="#cb10-393"></a><span class="fu">## Rúbrica de autoevaluación general {.unnumbered}</span></span>
-<span id="cb10-394"><a href="#cb10-394"></a></span>
-<span id="cb10-395"><a href="#cb10-395"></a>Usa esta rúbrica para evaluar tus soluciones a los ejercicios integradores:</span>
-<span id="cb10-396"><a href="#cb10-396"></a></span>
-<span id="cb10-397"><a href="#cb10-397"></a><span class="pp">|</span> Criterio <span class="pp">|</span> Excelente (3) <span class="pp">|</span> Adecuado (2) <span class="pp">|</span> Necesita mejora (1) <span class="pp">|</span></span>
-<span id="cb10-398"><a href="#cb10-398"></a><span class="pp">|:---------|:-------------|:-------------|:-------------------|</span></span>
-<span id="cb10-399"><a href="#cb10-399"></a><span class="pp">|</span> **Código** <span class="pp">|</span> Funciona sin errores, bien comentado, usa funciones reutilizables <span class="pp">|</span> Funciona con ajustes menores, comentarios parciales <span class="pp">|</span> Tiene errores o no es reproducible <span class="pp">|</span></span>
-<span id="cb10-400"><a href="#cb10-400"></a><span class="pp">|</span> **Visualización** <span class="pp">|</span> Gráficos claros con títulos, ejes etiquetados y leyenda <span class="pp">|</span> Gráficos legibles pero incompletos en etiquetado <span class="pp">|</span> Gráficos difíciles de interpretar <span class="pp">|</span></span>
-<span id="cb10-401"><a href="#cb10-401"></a><span class="pp">|</span> **Interpretación** <span class="pp">|</span> Conecta resultados numéricos con el contexto del problema <span class="pp">|</span> Interpreta parcialmente <span class="pp">|</span> Solo muestra números sin explicación <span class="pp">|</span></span>
-<span id="cb10-402"><a href="#cb10-402"></a><span class="pp">|</span> **Integración** <span class="pp">|</span> Combina ≥ 3 conceptos del libro de forma coherente <span class="pp">|</span> Combina 2 conceptos <span class="pp">|</span> Aplica conceptos de forma aislada <span class="pp">|</span></span>
-<span id="cb10-403"><a href="#cb10-403"></a></span>
-<span id="cb10-404"><a href="#cb10-404"></a>: Rúbrica de autoevaluación {.striped .hover}</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10" data-shortcodes="false"><pre class="sourceCode numberSource markdown number-lines code-with-copy"><code class="sourceCode markdown"><span id="cb10-1"><a href="#cb10-1" aria-label="1"></a><span class="fu"># Ejercicios integradores {#sec-ejercicios-integradores}</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-label="2"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-label="3"></a>::: {.callout-note title="🎯 Propósito de este capítulo"}</span>
+<span id="cb10-4"><a href="#cb10-4" aria-label="4"></a>Estos ejercicios combinan conceptos de **todos los capítulos anteriores**. Cada uno requiere que apliques múltiples herramientas: creación de redes, métricas de grado, distancias, clustering y robustez. Están diseñados para que los resuelvas de forma autónoma, simulando un análisis de redes completo.</span>
+<span id="cb10-5"><a href="#cb10-5" aria-label="5"></a>:::</span>
+<span id="cb10-6"><a href="#cb10-6" aria-label="6"></a></span>
+<span id="cb10-7"><a href="#cb10-7" aria-label="7"></a><span class="fu">## Guía de dificultad {.unnumbered}</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-label="8"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-label="9"></a><span class="pp">|</span> Nivel <span class="pp">|</span> Descripción <span class="pp">|</span> Tiempo estimado <span class="pp">|</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-label="10"></a><span class="pp">|:-----:|-------------|:---------------:|</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-label="11"></a><span class="pp">|</span> ⭐ <span class="pp">|</span> Aplica funciones directamente <span class="pp">|</span> 15–20 min <span class="pp">|</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-label="12"></a><span class="pp">|</span> ⭐⭐ <span class="pp">|</span> Requiere combinar 2–3 conceptos <span class="pp">|</span> 30–45 min <span class="pp">|</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-label="13"></a><span class="pp">|</span> ⭐⭐⭐ <span class="pp">|</span> Diseño experimental y análisis completo <span class="pp">|</span> 60–90 min <span class="pp">|</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-label="14"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-label="15"></a><span class="fu">## Preparación del entorno</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-label="16"></a></span>
+<span id="cb10-19"><a href="#cb10-19" aria-label="17"></a><span class="in">```{r}</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-label="18"></a><span class="co">#| label: setup-integradores</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-label="19"></a></span>
+<span id="cb10-22"><a href="#cb10-22" aria-label="20"></a><span class="fu">library</span>(igraph)</span>
+<span id="cb10-23"><a href="#cb10-23" aria-label="21"></a><span class="fu">library</span>(poweRlaw)</span>
+<span id="cb10-24"><a href="#cb10-24" aria-label="22"></a><span class="in">```</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-label="23"></a></span>
+<span id="cb10-26"><a href="#cb10-26" aria-label="24"></a>---</span>
+<span id="cb10-27"><a href="#cb10-27" aria-label="25"></a></span>
+<span id="cb10-28"><a href="#cb10-28" aria-label="26"></a><span class="fu">## Ejercicio integrador 1: Perfil completo de una red ⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-29"><a href="#cb10-29" aria-label="27"></a></span>
+<span id="cb10-30"><a href="#cb10-30" aria-label="28"></a>Crea una función <span class="in">`perfil_red()`</span> que reciba un grafo <span class="in">`g`</span> y devuelva un *data frame* con todas las métricas que hemos aprendido:</span>
+<span id="cb10-31"><a href="#cb10-31" aria-label="29"></a></span>
+<span id="cb10-32"><a href="#cb10-32" aria-label="30"></a><span class="ss">- </span>Número de nodos y aristas</span>
+<span id="cb10-33"><a href="#cb10-33" aria-label="31"></a><span class="ss">- </span>Grado medio, mínimo y máximo</span>
+<span id="cb10-34"><a href="#cb10-34" aria-label="32"></a><span class="ss">- </span>Densidad de aristas</span>
+<span id="cb10-35"><a href="#cb10-35" aria-label="33"></a><span class="ss">- </span>Distancia media y diámetro</span>
+<span id="cb10-36"><a href="#cb10-36" aria-label="34"></a><span class="ss">- </span>Clustering global y promedio</span>
+<span id="cb10-37"><a href="#cb10-37" aria-label="35"></a><span class="ss">- </span>Número de componentes conectados</span>
+<span id="cb10-38"><a href="#cb10-38" aria-label="36"></a><span class="ss">- </span>Tamaño del componente gigante (fracción)</span>
+<span id="cb10-39"><a href="#cb10-39" aria-label="37"></a></span>
+<span id="cb10-40"><a href="#cb10-40" aria-label="38"></a>Prueba tu función con las siguientes cinco redes (todas de 200 nodos):</span>
+<span id="cb10-41"><a href="#cb10-41" aria-label="39"></a></span>
+<span id="cb10-42"><a href="#cb10-42" aria-label="40"></a><span class="ss">1. </span>Erdős–Rényi con $p = 0.03$</span>
+<span id="cb10-43"><a href="#cb10-43" aria-label="41"></a><span class="ss">2. </span>Barabási–Albert con $m = 2$</span>
+<span id="cb10-44"><a href="#cb10-44" aria-label="42"></a><span class="ss">3. </span>*Small-world* con <span class="in">`nei = 3`</span>, $p = 0.05$</span>
+<span id="cb10-45"><a href="#cb10-45" aria-label="43"></a><span class="ss">4. </span>Anillo</span>
+<span id="cb10-46"><a href="#cb10-46" aria-label="44"></a><span class="ss">5. </span>Estrella</span>
+<span id="cb10-47"><a href="#cb10-47" aria-label="45"></a></span>
+<span id="cb10-48"><a href="#cb10-48" aria-label="46"></a>Presenta los resultados en una tabla comparativa y responde: ¿cuál red tiene la mejor combinación de distancia corta y clustering alto?</span>
+<span id="cb10-49"><a href="#cb10-49" aria-label="47"></a></span>
+<span id="cb10-50"><a href="#cb10-50" aria-label="48"></a>::: {.callout-tip title="📝 Solución" collapse="true"}</span>
+<span id="cb10-51"><a href="#cb10-51" aria-label="49"></a></span>
+<span id="cb10-52"><a href="#cb10-52" aria-label="50"></a>**Paso 1:** Definir la función.</span>
+<span id="cb10-53"><a href="#cb10-53" aria-label="51"></a></span>
+<span id="cb10-56"><a href="#cb10-56" aria-label="52"></a><span class="in">```{r}</span></span>
+<span id="cb10-57"><a href="#cb10-57" aria-label="53"></a><span class="co">#| label: ej-int-1a</span></span>
+<span id="cb10-58"><a href="#cb10-58" aria-label="54"></a></span>
+<span id="cb10-59"><a href="#cb10-59" aria-label="55"></a>perfil_red <span class="ot">&lt;-</span> <span class="cf">function</span>(g) {</span>
+<span id="cb10-60"><a href="#cb10-60" aria-label="56"></a>  comp <span class="ot">&lt;-</span> <span class="fu">components</span>(g)</span>
+<span id="cb10-61"><a href="#cb10-61" aria-label="57"></a>  </span>
+<span id="cb10-62"><a href="#cb10-62" aria-label="58"></a>  <span class="co"># Eficiencia: promedio de 1/d(i,j)</span></span>
+<span id="cb10-63"><a href="#cb10-63" aria-label="59"></a>  d <span class="ot">&lt;-</span> <span class="fu">distances</span>(g)</span>
+<span id="cb10-64"><a href="#cb10-64" aria-label="60"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
+<span id="cb10-65"><a href="#cb10-65" aria-label="61"></a>  inv_d <span class="ot">&lt;-</span> <span class="fu">ifelse</span>(d <span class="sc">==</span> <span class="dv">0</span> <span class="sc">|</span> <span class="fu">is.infinite</span>(d), <span class="dv">0</span>, <span class="dv">1</span> <span class="sc">/</span> d)</span>
+<span id="cb10-66"><a href="#cb10-66" aria-label="62"></a>  eficiencia <span class="ot">&lt;-</span> <span class="fu">sum</span>(inv_d) <span class="sc">/</span> (n <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>))</span>
+<span id="cb10-67"><a href="#cb10-67" aria-label="63"></a>  </span>
+<span id="cb10-68"><a href="#cb10-68" aria-label="64"></a>  <span class="fu">data.frame</span>(</span>
+<span id="cb10-69"><a href="#cb10-69" aria-label="65"></a>    <span class="at">Nodos            =</span> <span class="fu">vcount</span>(g),</span>
+<span id="cb10-70"><a href="#cb10-70" aria-label="66"></a>    <span class="at">Aristas          =</span> <span class="fu">ecount</span>(g),</span>
+<span id="cb10-71"><a href="#cb10-71" aria-label="67"></a>    <span class="at">Grado_medio      =</span> <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">degree</span>(g)), <span class="dv">2</span>),</span>
+<span id="cb10-72"><a href="#cb10-72" aria-label="68"></a>    <span class="at">Grado_min        =</span> <span class="fu">min</span>(<span class="fu">degree</span>(g)),</span>
+<span id="cb10-73"><a href="#cb10-73" aria-label="69"></a>    <span class="at">Grado_max        =</span> <span class="fu">max</span>(<span class="fu">degree</span>(g)),</span>
+<span id="cb10-74"><a href="#cb10-74" aria-label="70"></a>    <span class="at">Densidad         =</span> <span class="fu">round</span>(<span class="fu">edge_density</span>(g), <span class="dv">4</span>),</span>
+<span id="cb10-75"><a href="#cb10-75" aria-label="71"></a>    <span class="at">Dist_media       =</span> <span class="fu">round</span>(<span class="fu">mean_distance</span>(g), <span class="dv">3</span>),</span>
+<span id="cb10-76"><a href="#cb10-76" aria-label="72"></a>    Diámetro         <span class="ot">=</span> <span class="fu">diameter</span>(g),</span>
+<span id="cb10-77"><a href="#cb10-77" aria-label="73"></a>    <span class="at">C_global         =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"global"</span>), <span class="dv">4</span>),</span>
+<span id="cb10-78"><a href="#cb10-78" aria-label="74"></a>    <span class="at">C_promedio       =</span> <span class="fu">round</span>(<span class="fu">transitivity</span>(g, <span class="at">type =</span> <span class="st">"average"</span>), <span class="dv">4</span>),</span>
+<span id="cb10-79"><a href="#cb10-79" aria-label="75"></a>    <span class="at">Componentes      =</span> comp<span class="sc">$</span>no,</span>
+<span id="cb10-80"><a href="#cb10-80" aria-label="76"></a>    <span class="at">Comp_gigante_pct =</span> <span class="fu">round</span>(<span class="fu">max</span>(comp<span class="sc">$</span>csize) <span class="sc">/</span> <span class="fu">vcount</span>(g) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>),</span>
+<span id="cb10-81"><a href="#cb10-81" aria-label="77"></a>    <span class="at">Eficiencia       =</span> <span class="fu">round</span>(eficiencia, <span class="dv">4</span>)</span>
+<span id="cb10-82"><a href="#cb10-82" aria-label="78"></a>  )</span>
+<span id="cb10-83"><a href="#cb10-83" aria-label="79"></a>}</span>
+<span id="cb10-84"><a href="#cb10-84" aria-label="80"></a><span class="in">```</span></span>
+<span id="cb10-85"><a href="#cb10-85" aria-label="81"></a></span>
+<span id="cb10-86"><a href="#cb10-86" aria-label="82"></a>**Paso 2:** Generar las redes y calcular perfiles.</span>
+<span id="cb10-87"><a href="#cb10-87" aria-label="83"></a></span>
+<span id="cb10-90"><a href="#cb10-90" aria-label="84"></a><span class="in">```{r}</span></span>
+<span id="cb10-91"><a href="#cb10-91" aria-label="85"></a><span class="co">#| label: ej-int-1b</span></span>
+<span id="cb10-92"><a href="#cb10-92" aria-label="86"></a></span>
+<span id="cb10-93"><a href="#cb10-93" aria-label="87"></a><span class="fu">set.seed</span>(<span class="dv">42</span>)</span>
+<span id="cb10-94"><a href="#cb10-94" aria-label="88"></a></span>
+<span id="cb10-95"><a href="#cb10-95" aria-label="89"></a>redes_perfil <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb10-96"><a href="#cb10-96" aria-label="90"></a>  <span class="st">"Erdős–Rényi"</span>     <span class="ot">=</span> <span class="fu">sample_gnp</span>(<span class="dv">200</span>, <span class="fl">0.03</span>),</span>
+<span id="cb10-97"><a href="#cb10-97" aria-label="91"></a>  <span class="st">"Barabási–Albert"</span>  <span class="ot">=</span> <span class="fu">sample_pa</span>(<span class="dv">200</span>, <span class="at">m =</span> <span class="dv">2</span>, <span class="at">directed =</span> <span class="cn">FALSE</span>),</span>
+<span id="cb10-98"><a href="#cb10-98" aria-label="92"></a>  <span class="st">"Small-world"</span>      <span class="ot">=</span> <span class="fu">sample_smallworld</span>(<span class="dv">1</span>, <span class="dv">200</span>, <span class="at">nei =</span> <span class="dv">3</span>, <span class="at">p =</span> <span class="fl">0.05</span>),</span>
+<span id="cb10-99"><a href="#cb10-99" aria-label="93"></a>  <span class="st">"Anillo"</span>           <span class="ot">=</span> <span class="fu">make_ring</span>(<span class="dv">200</span>),</span>
+<span id="cb10-100"><a href="#cb10-100" aria-label="94"></a>  <span class="st">"Estrella"</span>         <span class="ot">=</span> <span class="fu">make_star</span>(<span class="dv">200</span>, <span class="at">mode =</span> <span class="st">"undirected"</span>)</span>
+<span id="cb10-101"><a href="#cb10-101" aria-label="95"></a>)</span>
+<span id="cb10-102"><a href="#cb10-102" aria-label="96"></a></span>
+<span id="cb10-103"><a href="#cb10-103" aria-label="97"></a><span class="co"># Calcular el perfil de cada red</span></span>
+<span id="cb10-104"><a href="#cb10-104" aria-label="98"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(redes_perfil, perfil_red))</span>
+<span id="cb10-105"><a href="#cb10-105" aria-label="99"></a>perfiles <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">Red =</span> <span class="fu">names</span>(redes_perfil), perfiles)</span>
+<span id="cb10-106"><a href="#cb10-106" aria-label="100"></a><span class="fu">rownames</span>(perfiles) <span class="ot">&lt;-</span> <span class="cn">NULL</span></span>
+<span id="cb10-107"><a href="#cb10-107" aria-label="101"></a></span>
+<span id="cb10-108"><a href="#cb10-108" aria-label="102"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(perfiles,</span>
+<span id="cb10-109"><a href="#cb10-109" aria-label="103"></a>             <span class="at">caption =</span> <span class="st">"Perfil completo de cinco topologías con 200 nodos"</span>)</span>
+<span id="cb10-110"><a href="#cb10-110" aria-label="104"></a><span class="in">```</span></span>
+<span id="cb10-111"><a href="#cb10-111" aria-label="105"></a></span>
+<span id="cb10-112"><a href="#cb10-112" aria-label="106"></a>**Interpretación:** La red *small-world* ofrece la mejor combinación de distancia corta y clustering alto. La estrella tiene la menor distancia media pero clustering cero. La red completa sería ideal en ambas métricas, pero requiere $\binom{200}{2} = 19{,}900$ aristas, mientras que la *small-world* logra un excelente balance con solo ~600.</span>
+<span id="cb10-113"><a href="#cb10-113" aria-label="107"></a>:::</span>
+<span id="cb10-114"><a href="#cb10-114" aria-label="108"></a></span>
+<span id="cb10-115"><a href="#cb10-115" aria-label="109"></a>---</span>
+<span id="cb10-116"><a href="#cb10-116" aria-label="110"></a></span>
+<span id="cb10-117"><a href="#cb10-117" aria-label="111"></a><span class="fu">## Ejercicio integrador 2: Red social de una clase ⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-118"><a href="#cb10-118" aria-label="112"></a></span>
+<span id="cb10-119"><a href="#cb10-119" aria-label="113"></a>Diseña una red que represente las relaciones de colaboración en un grupo de 20 estudiantes. Las reglas son:</span>
+<span id="cb10-120"><a href="#cb10-120" aria-label="114"></a></span>
+<span id="cb10-121"><a href="#cb10-121" aria-label="115"></a><span class="ss">1. </span>Cada estudiante tiene un nombre (invéntalos o usa <span class="in">`paste0("Est_", 1:20)`</span>).</span>
+<span id="cb10-122"><a href="#cb10-122" aria-label="116"></a><span class="ss">2. </span>Cada estudiante pertenece a uno de 4 equipos de proyecto (5 por equipo).</span>
+<span id="cb10-123"><a href="#cb10-123" aria-label="117"></a><span class="ss">3. </span>Dentro de cada equipo, todos están conectados entre sí (clique).</span>
+<span id="cb10-124"><a href="#cb10-124" aria-label="118"></a><span class="ss">4. </span>Entre equipos, agrega 8 conexiones aleatorias (simulando amistades inter-equipo).</span>
+<span id="cb10-125"><a href="#cb10-125" aria-label="119"></a></span>
+<span id="cb10-126"><a href="#cb10-126" aria-label="120"></a>Con la red construida:</span>
+<span id="cb10-127"><a href="#cb10-127" aria-label="121"></a></span>
+<span id="cb10-128"><a href="#cb10-128" aria-label="122"></a>a) Visualiza la red coloreando por equipo.</span>
+<span id="cb10-129"><a href="#cb10-129" aria-label="123"></a>b) Calcula el clustering local de cada nodo. ¿Los nodos "puente" (con conexiones inter-equipo) tienen clustering diferente?</span>
+<span id="cb10-130"><a href="#cb10-130" aria-label="124"></a>c) Encuentra el nodo con mayor *betweenness centrality*. ¿Es un puente?</span>
+<span id="cb10-131"><a href="#cb10-131" aria-label="125"></a>d) Simula la eliminación de ese nodo. ¿Cómo cambian la distancia media y el número de componentes?</span>
+<span id="cb10-132"><a href="#cb10-132" aria-label="126"></a></span>
+<span id="cb10-133"><a href="#cb10-133" aria-label="127"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-134"><a href="#cb10-134" aria-label="128"></a>Para crear los cliques por equipo, usa <span class="in">`make_full_graph(5)`</span> cuatro veces y luego <span class="in">`disjoint_union()`</span> para combinarlos. Después agrega las aristas inter-equipo con <span class="in">`add_edges()`</span>.</span>
+<span id="cb10-135"><a href="#cb10-135" aria-label="129"></a>:::</span>
+<span id="cb10-136"><a href="#cb10-136" aria-label="130"></a></span>
+<span id="cb10-137"><a href="#cb10-137" aria-label="131"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-138"><a href="#cb10-138" aria-label="132"></a>Los colores por equipo se asignan fácilmente: <span class="in">`V(g)$color &lt;- rep(c("tomato", "skyblue", "gold", "lightgreen"), each = 5)`</span>. La *betweenness centrality* se calcula con <span class="in">`betweenness(g)`</span>.</span>
+<span id="cb10-139"><a href="#cb10-139" aria-label="133"></a>:::</span>
+<span id="cb10-140"><a href="#cb10-140" aria-label="134"></a></span>
+<span id="cb10-141"><a href="#cb10-141" aria-label="135"></a>::: {.callout-note title="💡 Pista 3 — Pseudocódigo" collapse="true"}</span>
+<span id="cb10-142"><a href="#cb10-142" aria-label="136"></a><span class="in">```</span></span>
+<span id="cb10-143"><a href="#cb10-143" aria-label="137"></a><span class="in">1. set.seed(42)</span></span>
+<span id="cb10-144"><a href="#cb10-144" aria-label="138"></a><span class="in">2. # Crear 4 cliques</span></span>
+<span id="cb10-145"><a href="#cb10-145" aria-label="139"></a><span class="in">3. equipos &lt;- disjoint_union(make_full_graph(5), make_full_graph(5),</span></span>
+<span id="cb10-146"><a href="#cb10-146" aria-label="140"></a><span class="in">4.                           make_full_graph(5), make_full_graph(5))</span></span>
+<span id="cb10-147"><a href="#cb10-147" aria-label="141"></a><span class="in">5. V(equipos)$name &lt;- paste0("Est_", 1:20)</span></span>
+<span id="cb10-148"><a href="#cb10-148" aria-label="142"></a><span class="in">6. V(equipos)$equipo &lt;- rep(1:4, each = 5)</span></span>
+<span id="cb10-149"><a href="#cb10-149" aria-label="143"></a><span class="in">7. V(equipos)$color &lt;- rep(c("tomato","skyblue","gold","lightgreen"), each=5)</span></span>
+<span id="cb10-150"><a href="#cb10-150" aria-label="144"></a><span class="in">8. </span></span>
+<span id="cb10-151"><a href="#cb10-151" aria-label="145"></a><span class="in">9. # Agregar 8 conexiones inter-equipo aleatorias</span></span>
+<span id="cb10-152"><a href="#cb10-152" aria-label="146"></a><span class="in">10. for (k in 1:8) {</span></span>
+<span id="cb10-153"><a href="#cb10-153" aria-label="147"></a><span class="in">11.   e1 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
+<span id="cb10-154"><a href="#cb10-154" aria-label="148"></a><span class="in">12.   e2 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
+<span id="cb10-155"><a href="#cb10-155" aria-label="149"></a><span class="in">13.   while (V(equipos)$equipo[e1] == V(equipos)$equipo[e2]) {</span></span>
+<span id="cb10-156"><a href="#cb10-156" aria-label="150"></a><span class="in">14.     e2 &lt;- sample(1:5, 1) + (sample(0:3, 1) * 5)</span></span>
+<span id="cb10-157"><a href="#cb10-157" aria-label="151"></a><span class="in">15.   }</span></span>
+<span id="cb10-158"><a href="#cb10-158" aria-label="152"></a><span class="in">16.   equipos &lt;- add_edges(equipos, c(e1, e2))</span></span>
+<span id="cb10-159"><a href="#cb10-159" aria-label="153"></a><span class="in">17. }</span></span>
+<span id="cb10-160"><a href="#cb10-160" aria-label="154"></a><span class="in">18. </span></span>
+<span id="cb10-161"><a href="#cb10-161" aria-label="155"></a><span class="in">19. plot(equipos)</span></span>
+<span id="cb10-162"><a href="#cb10-162" aria-label="156"></a><span class="in">20. betweenness(equipos)</span></span>
+<span id="cb10-163"><a href="#cb10-163" aria-label="157"></a><span class="in">21. transitivity(equipos, type = "local")</span></span>
+<span id="cb10-164"><a href="#cb10-164" aria-label="158"></a><span class="in">```</span></span>
+<span id="cb10-165"><a href="#cb10-165" aria-label="159"></a>:::</span>
+<span id="cb10-166"><a href="#cb10-166" aria-label="160"></a></span>
+<span id="cb10-167"><a href="#cb10-167" aria-label="161"></a>---</span>
+<span id="cb10-168"><a href="#cb10-168" aria-label="162"></a></span>
+<span id="cb10-169"><a href="#cb10-169" aria-label="163"></a><span class="fu">## Ejercicio integrador 3: Epidemia en tres topologías ⭐⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-170"><a href="#cb10-170" aria-label="164"></a></span>
+<span id="cb10-171"><a href="#cb10-171" aria-label="165"></a>Simula una epidemia SIR (*Susceptible → Infectado → Recuperado*) simplificada en tres tipos de red con 500 nodos: ER ($p = 0.01$), BA ($m = 2$) y *small-world* (<span class="in">`nei = 3`</span>, $p = 0.1$).</span>
+<span id="cb10-172"><a href="#cb10-172" aria-label="166"></a></span>
+<span id="cb10-173"><a href="#cb10-173" aria-label="167"></a>**Reglas de la epidemia (por ronda):**</span>
+<span id="cb10-174"><a href="#cb10-174" aria-label="168"></a></span>
+<span id="cb10-175"><a href="#cb10-175" aria-label="169"></a><span class="ss">1. </span>Comienza con 1 nodo infectado al azar.</span>
+<span id="cb10-176"><a href="#cb10-176" aria-label="170"></a><span class="ss">2. </span>Cada nodo infectado contagia a cada vecino susceptible con probabilidad $\beta = 0.3$.</span>
+<span id="cb10-177"><a href="#cb10-177" aria-label="171"></a><span class="ss">3. </span>Cada nodo infectado se recupera (y se vuelve inmune) con probabilidad $\gamma = 0.1$.</span>
+<span id="cb10-178"><a href="#cb10-178" aria-label="172"></a><span class="ss">4. </span>La epidemia termina cuando no quedan infectados.</span>
+<span id="cb10-179"><a href="#cb10-179" aria-label="173"></a></span>
+<span id="cb10-180"><a href="#cb10-180" aria-label="174"></a>**Tareas:**</span>
+<span id="cb10-181"><a href="#cb10-181" aria-label="175"></a></span>
+<span id="cb10-182"><a href="#cb10-182" aria-label="176"></a>a) Implementa la simulación como una función <span class="in">`simular_sir(g, beta, gamma, semilla)`</span>.</span>
+<span id="cb10-183"><a href="#cb10-183" aria-label="177"></a>b) Ejecuta 20 realizaciones por red. Registra el número final de recuperados (= total de infectados acumulados).</span>
+<span id="cb10-184"><a href="#cb10-184" aria-label="178"></a>c) Presenta boxplots del total de infectados por tipo de red.</span>
+<span id="cb10-185"><a href="#cb10-185" aria-label="179"></a>d) ¿En qué red se propaga más rápido la epidemia? ¿En cuál infecta a más personas en total?</span>
+<span id="cb10-186"><a href="#cb10-186" aria-label="180"></a>e) Relaciona los resultados con las métricas de distancia y clustering de cada red.</span>
+<span id="cb10-187"><a href="#cb10-187" aria-label="181"></a></span>
+<span id="cb10-188"><a href="#cb10-188" aria-label="182"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-189"><a href="#cb10-189" aria-label="183"></a>Usa tres vectores de estado: <span class="in">`S`</span>, <span class="in">`I`</span>, <span class="in">`R`</span> (lógicos o numéricos). En cada ronda, para cada infectado, recorre sus vecinos con <span class="in">`neighbors(g, v)`</span> y contagia con <span class="in">`rbinom(1, 1, beta)`</span>.</span>
+<span id="cb10-190"><a href="#cb10-190" aria-label="184"></a>:::</span>
+<span id="cb10-191"><a href="#cb10-191" aria-label="185"></a></span>
+<span id="cb10-192"><a href="#cb10-192" aria-label="186"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-193"><a href="#cb10-193" aria-label="187"></a>Estructura de la función:</span>
+<span id="cb10-194"><a href="#cb10-194" aria-label="188"></a><span class="in">```r</span></span>
+<span id="cb10-195"><a href="#cb10-195" aria-label="189"></a>simular_sir <span class="ot">&lt;-</span> <span class="cf">function</span>(g, <span class="at">beta =</span> <span class="fl">0.3</span>, <span class="at">gamma =</span> <span class="fl">0.1</span>, <span class="at">semilla =</span> <span class="dv">42</span>) {</span>
+<span id="cb10-196"><a href="#cb10-196" aria-label="190"></a>  <span class="fu">set.seed</span>(semilla)</span>
+<span id="cb10-197"><a href="#cb10-197" aria-label="191"></a>  n <span class="ot">&lt;-</span> <span class="fu">vcount</span>(g)</span>
+<span id="cb10-198"><a href="#cb10-198" aria-label="192"></a>  estado <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="st">"S"</span>, n)  <span class="co"># S, I, R</span></span>
+<span id="cb10-199"><a href="#cb10-199" aria-label="193"></a>  paciente_cero <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span>)</span>
+<span id="cb10-200"><a href="#cb10-200" aria-label="194"></a>  estado[paciente_cero] <span class="ot">&lt;-</span> <span class="st">"I"</span></span>
+<span id="cb10-201"><a href="#cb10-201" aria-label="195"></a>  historial <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">ronda =</span> <span class="dv">0</span>, <span class="at">S =</span> n<span class="dv">-1</span>, <span class="at">I =</span> <span class="dv">1</span>, <span class="at">R =</span> <span class="dv">0</span>)</span>
+<span id="cb10-202"><a href="#cb10-202" aria-label="196"></a>  </span>
+<span id="cb10-203"><a href="#cb10-203" aria-label="197"></a>  <span class="cf">while</span> (<span class="fu">sum</span>(estado <span class="sc">==</span> <span class="st">"I"</span>) <span class="sc">&gt;</span> <span class="dv">0</span>) {</span>
+<span id="cb10-204"><a href="#cb10-204" aria-label="198"></a>    <span class="co"># ... contagio y recuperación ...</span></span>
+<span id="cb10-205"><a href="#cb10-205" aria-label="199"></a>  }</span>
+<span id="cb10-206"><a href="#cb10-206" aria-label="200"></a>  historial</span>
+<span id="cb10-207"><a href="#cb10-207" aria-label="201"></a>}</span>
+<span id="cb10-208"><a href="#cb10-208" aria-label="202"></a><span class="in">```</span></span>
+<span id="cb10-209"><a href="#cb10-209" aria-label="203"></a>:::</span>
+<span id="cb10-210"><a href="#cb10-210" aria-label="204"></a></span>
+<span id="cb10-211"><a href="#cb10-211" aria-label="205"></a>::: {.callout-note title="💡 Pista 3 — Pseudocódigo" collapse="true"}</span>
+<span id="cb10-212"><a href="#cb10-212" aria-label="206"></a><span class="in">```</span></span>
+<span id="cb10-213"><a href="#cb10-213" aria-label="207"></a><span class="in">Para cada ronda mientras haya infectados:</span></span>
+<span id="cb10-214"><a href="#cb10-214" aria-label="208"></a><span class="in">  1. nuevos_infectados &lt;- c()</span></span>
+<span id="cb10-215"><a href="#cb10-215" aria-label="209"></a><span class="in">  2. Para cada nodo infectado v:</span></span>
+<span id="cb10-216"><a href="#cb10-216" aria-label="210"></a><span class="in">     a) Para cada vecino u de v:</span></span>
+<span id="cb10-217"><a href="#cb10-217" aria-label="211"></a><span class="in">        - Si u es susceptible y runif(1) &lt; beta:</span></span>
+<span id="cb10-218"><a href="#cb10-218" aria-label="212"></a><span class="in">          nuevos_infectados &lt;- c(nuevos_infectados, u)</span></span>
+<span id="cb10-219"><a href="#cb10-219" aria-label="213"></a><span class="in">     b) Si runif(1) &lt; gamma: estado[v] &lt;- "R"</span></span>
+<span id="cb10-220"><a href="#cb10-220" aria-label="214"></a><span class="in">  3. estado[nuevos_infectados] &lt;- "I"</span></span>
+<span id="cb10-221"><a href="#cb10-221" aria-label="215"></a><span class="in">  4. Registrar conteos S, I, R</span></span>
+<span id="cb10-222"><a href="#cb10-222" aria-label="216"></a><span class="in">```</span></span>
+<span id="cb10-223"><a href="#cb10-223" aria-label="217"></a></span>
+<span id="cb10-224"><a href="#cb10-224" aria-label="218"></a>La red BA debería propagar más rápido (distancia corta, hubs actúan como super-propagadores). La *small-world* debería alcanzar más personas en total (clustering alto = propagación local eficiente + atajos para propagación global).</span>
+<span id="cb10-225"><a href="#cb10-225" aria-label="219"></a>:::</span>
+<span id="cb10-226"><a href="#cb10-226" aria-label="220"></a></span>
+<span id="cb10-227"><a href="#cb10-227" aria-label="221"></a>---</span>
+<span id="cb10-228"><a href="#cb10-228" aria-label="222"></a></span>
+<span id="cb10-229"><a href="#cb10-229" aria-label="223"></a><span class="fu">## Ejercicio integrador 4: Análisis de robustez comparativo completo ⭐⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-230"><a href="#cb10-230" aria-label="224"></a></span>
+<span id="cb10-231"><a href="#cb10-231" aria-label="225"></a>Realiza un análisis de robustez exhaustivo de tres redes de 300 nodos: ER ($p = 0.02$), BA ($m = 2$) y *small-world* (<span class="in">`nei = 3`</span>, $p = 0.1$).</span>
+<span id="cb10-232"><a href="#cb10-232" aria-label="226"></a></span>
+<span id="cb10-233"><a href="#cb10-233" aria-label="227"></a>**Tareas:**</span>
+<span id="cb10-234"><a href="#cb10-234" aria-label="228"></a></span>
+<span id="cb10-235"><a href="#cb10-235" aria-label="229"></a>a) Para cada red, ejecuta:</span>
+<span id="cb10-236"><a href="#cb10-236" aria-label="230"></a><span class="ss">   - </span>10 simulaciones de fallos aleatorios (eliminando hasta el 50% de nodos).</span>
+<span id="cb10-237"><a href="#cb10-237" aria-label="231"></a><span class="ss">   - </span>1 simulación de ataque dirigido por grado (determinista).</span>
+<span id="cb10-238"><a href="#cb10-238" aria-label="232"></a><span class="ss">   - </span>1 simulación de ataque dirigido por *betweenness*.</span>
+<span id="cb10-239"><a href="#cb10-239" aria-label="233"></a></span>
+<span id="cb10-240"><a href="#cb10-240" aria-label="234"></a>b) Genera un panel de 6 gráficos (3 redes × 2 escenarios: fallo vs. ataque) mostrando la evolución del componente gigante. Para los fallos, incluye la media y la banda de ± 1 DE.</span>
+<span id="cb10-241"><a href="#cb10-241" aria-label="235"></a></span>
+<span id="cb10-242"><a href="#cb10-242" aria-label="236"></a>c) Calcula el "índice de robustez" $R$ (área bajo la curva del componente gigante) para cada escenario y presenta una tabla resumen.</span>
+<span id="cb10-243"><a href="#cb10-243" aria-label="237"></a></span>
+<span id="cb10-244"><a href="#cb10-244" aria-label="238"></a>d) Redacta un párrafo de conclusiones comparando las tres topologías.</span>
+<span id="cb10-245"><a href="#cb10-245" aria-label="239"></a></span>
+<span id="cb10-246"><a href="#cb10-246" aria-label="240"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-247"><a href="#cb10-247" aria-label="241"></a>El índice $R$ se calcula como el área bajo la curva del componente gigante vs. fracción eliminada. Usa la regla del trapecio:</span>
+<span id="cb10-248"><a href="#cb10-248" aria-label="242"></a><span class="in">```r</span></span>
+<span id="cb10-249"><a href="#cb10-249" aria-label="243"></a>indice_R <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) {</span>
+<span id="cb10-250"><a href="#cb10-250" aria-label="244"></a>  <span class="fu">sum</span>(<span class="fu">diff</span>(x) <span class="sc">*</span> (y[<span class="sc">-</span><span class="fu">length</span>(y)] <span class="sc">+</span> y[<span class="sc">-</span><span class="dv">1</span>]) <span class="sc">/</span> <span class="dv">2</span>)</span>
+<span id="cb10-251"><a href="#cb10-251" aria-label="245"></a>}</span>
+<span id="cb10-252"><a href="#cb10-252" aria-label="246"></a><span class="in">```</span></span>
+<span id="cb10-253"><a href="#cb10-253" aria-label="247"></a>Un $R = 0.5$ corresponde a una degradación lineal; $R &gt; 0.5$ indica robustez; $R &lt; 0.5$ indica fragilidad.</span>
+<span id="cb10-254"><a href="#cb10-254" aria-label="248"></a>:::</span>
+<span id="cb10-255"><a href="#cb10-255" aria-label="249"></a></span>
+<span id="cb10-256"><a href="#cb10-256" aria-label="250"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-257"><a href="#cb10-257" aria-label="251"></a>Para el panel de 6 gráficos, usa <span class="in">`par(mfrow = c(2, 3))`</span>. Fila superior: fallos aleatorios. Fila inferior: ataques. Columnas: ER, BA, SW.</span>
+<span id="cb10-258"><a href="#cb10-258" aria-label="252"></a>:::</span>
+<span id="cb10-259"><a href="#cb10-259" aria-label="253"></a></span>
+<span id="cb10-260"><a href="#cb10-260" aria-label="254"></a>---</span>
+<span id="cb10-261"><a href="#cb10-261" aria-label="255"></a></span>
+<span id="cb10-262"><a href="#cb10-262" aria-label="256"></a><span class="fu">## Ejercicio integrador 5: Red de ingredientes ⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-263"><a href="#cb10-263" aria-label="257"></a></span>
+<span id="cb10-264"><a href="#cb10-264" aria-label="258"></a>Diseña una red donde los nodos representen 15 ingredientes de cocina mexicana y las aristas indiquen que dos ingredientes aparecen juntos en al menos una receta.</span>
+<span id="cb10-265"><a href="#cb10-265" aria-label="259"></a></span>
+<span id="cb10-266"><a href="#cb10-266" aria-label="260"></a>**Ingredientes sugeridos:** chile, tomate, cebolla, ajo, cilantro, limón, aguacate, frijol, maíz, queso, crema, pollo, arroz, tortilla, sal.</span>
+<span id="cb10-267"><a href="#cb10-267" aria-label="261"></a></span>
+<span id="cb10-268"><a href="#cb10-268" aria-label="262"></a>**Tareas:**</span>
+<span id="cb10-269"><a href="#cb10-269" aria-label="263"></a></span>
+<span id="cb10-270"><a href="#cb10-270" aria-label="264"></a>a) Define las conexiones manualmente con <span class="in">`graph_from_literal()`</span> basándote en recetas reales (salsa mexicana, guacamole, tacos, enchiladas, arroz rojo, etc.).</span>
+<span id="cb10-271"><a href="#cb10-271" aria-label="265"></a>b) Visualiza la red con tamaño de nodo proporcional al grado.</span>
+<span id="cb10-272"><a href="#cb10-272" aria-label="266"></a>c) ¿Cuál es el ingrediente más "central" (mayor grado)? ¿Coincide con tu intuición culinaria?</span>
+<span id="cb10-273"><a href="#cb10-273" aria-label="267"></a>d) Calcula la distancia media. ¿Los ingredientes están "cerca" unos de otros?</span>
+<span id="cb10-274"><a href="#cb10-274" aria-label="268"></a>e) Identifica si hay comunidades usando <span class="in">`cluster_louvain()`</span> o <span class="in">`cluster_walktrap()`</span>. ¿Las comunidades corresponden a tipos de ingrediente (proteínas, vegetales, condimentos)?</span>
+<span id="cb10-275"><a href="#cb10-275" aria-label="269"></a>f) Elimina el ingrediente más conectado. ¿Cómo cambia la estructura de la red?</span>
+<span id="cb10-276"><a href="#cb10-276" aria-label="270"></a></span>
+<span id="cb10-277"><a href="#cb10-277" aria-label="271"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-278"><a href="#cb10-278" aria-label="272"></a>Un ejemplo de definición:</span>
+<span id="cb10-279"><a href="#cb10-279" aria-label="273"></a><span class="in">```r</span></span>
+<span id="cb10-280"><a href="#cb10-280" aria-label="274"></a>g <span class="ot">&lt;-</span> <span class="fu">graph_from_literal</span>(</span>
+<span id="cb10-281"><a href="#cb10-281" aria-label="275"></a>  chile <span class="sc">--</span> tomate, chile <span class="sc">--</span> cebolla, chile <span class="sc">--</span> ajo,</span>
+<span id="cb10-282"><a href="#cb10-282" aria-label="276"></a>  tomate <span class="sc">--</span> cebolla, tomate <span class="sc">--</span> cilantro, tomate <span class="sc">--</span> limón,</span>
+<span id="cb10-283"><a href="#cb10-283" aria-label="277"></a>  aguacate <span class="sc">--</span> limón, aguacate <span class="sc">--</span> cilantro, aguacate <span class="sc">--</span> tomate, aguacate <span class="sc">--</span> sal,</span>
+<span id="cb10-284"><a href="#cb10-284" aria-label="278"></a>  <span class="co"># ... continuar con más recetas</span></span>
+<span id="cb10-285"><a href="#cb10-285" aria-label="279"></a>)</span>
+<span id="cb10-286"><a href="#cb10-286" aria-label="280"></a><span class="in">```</span></span>
+<span id="cb10-287"><a href="#cb10-287" aria-label="281"></a>:::</span>
+<span id="cb10-288"><a href="#cb10-288" aria-label="282"></a></span>
+<span id="cb10-289"><a href="#cb10-289" aria-label="283"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-290"><a href="#cb10-290" aria-label="284"></a>Para detectar comunidades: <span class="in">`com &lt;- cluster_walktrap(g)`</span> y luego <span class="in">`membership(com)`</span> te da el grupo de cada nodo. Colorea con <span class="in">`V(g)$color &lt;- membership(com)`</span>.</span>
+<span id="cb10-291"><a href="#cb10-291" aria-label="285"></a>:::</span>
+<span id="cb10-292"><a href="#cb10-292" aria-label="286"></a></span>
+<span id="cb10-293"><a href="#cb10-293" aria-label="287"></a>---</span>
+<span id="cb10-294"><a href="#cb10-294" aria-label="288"></a></span>
+<span id="cb10-295"><a href="#cb10-295" aria-label="289"></a><span class="fu">## Ejercicio integrador 6: Construir desde archivo ⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-296"><a href="#cb10-296" aria-label="290"></a></span>
+<span id="cb10-297"><a href="#cb10-297" aria-label="291"></a>Crea dos archivos CSV: uno de nodos y otro de aristas para representar una red de colaboración entre 12 investigadores.</span>
+<span id="cb10-298"><a href="#cb10-298" aria-label="292"></a></span>
+<span id="cb10-299"><a href="#cb10-299" aria-label="293"></a>**Archivo `nodos.csv`:**</span>
+<span id="cb10-300"><a href="#cb10-300" aria-label="294"></a></span>
+<span id="cb10-301"><a href="#cb10-301" aria-label="295"></a><span class="pp">|</span> id <span class="pp">|</span> nombre <span class="pp">|</span> departamento <span class="pp">|</span> publicaciones <span class="pp">|</span></span>
+<span id="cb10-302"><a href="#cb10-302" aria-label="296"></a><span class="pp">|----|--------|-------------|---------------|</span></span>
+<span id="cb10-303"><a href="#cb10-303" aria-label="297"></a><span class="pp">|</span> 1 <span class="pp">|</span> Ana <span class="pp">|</span> Biología <span class="pp">|</span> 15 <span class="pp">|</span></span>
+<span id="cb10-304"><a href="#cb10-304" aria-label="298"></a><span class="pp">|</span> 2 <span class="pp">|</span> Beto <span class="pp">|</span> Física <span class="pp">|</span> 22 <span class="pp">|</span></span>
+<span id="cb10-305"><a href="#cb10-305" aria-label="299"></a><span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span></span>
+<span id="cb10-306"><a href="#cb10-306" aria-label="300"></a></span>
+<span id="cb10-307"><a href="#cb10-307" aria-label="301"></a>**Archivo `aristas.csv`:**</span>
+<span id="cb10-308"><a href="#cb10-308" aria-label="302"></a></span>
+<span id="cb10-309"><a href="#cb10-309" aria-label="303"></a><span class="pp">|</span> from <span class="pp">|</span> to <span class="pp">|</span> peso <span class="pp">|</span></span>
+<span id="cb10-310"><a href="#cb10-310" aria-label="304"></a><span class="pp">|------|-----|------|</span></span>
+<span id="cb10-311"><a href="#cb10-311" aria-label="305"></a><span class="pp">|</span> 1 <span class="pp">|</span> 2 <span class="pp">|</span> 3 <span class="pp">|</span></span>
+<span id="cb10-312"><a href="#cb10-312" aria-label="306"></a><span class="pp">|</span> 1 <span class="pp">|</span> 5 <span class="pp">|</span> 1 <span class="pp">|</span></span>
+<span id="cb10-313"><a href="#cb10-313" aria-label="307"></a><span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span> ... <span class="pp">|</span></span>
+<span id="cb10-314"><a href="#cb10-314" aria-label="308"></a></span>
+<span id="cb10-315"><a href="#cb10-315" aria-label="309"></a>**Tareas:**</span>
+<span id="cb10-316"><a href="#cb10-316" aria-label="310"></a></span>
+<span id="cb10-317"><a href="#cb10-317" aria-label="311"></a>a) Crea ambos archivos con <span class="in">`write.csv()`</span> y léelos con <span class="in">`read.csv()`</span>.</span>
+<span id="cb10-318"><a href="#cb10-318" aria-label="312"></a>b) Construye la red con <span class="in">`graph_from_data_frame(d = aristas, vertices = nodos, directed = FALSE)`</span>.</span>
+<span id="cb10-319"><a href="#cb10-319" aria-label="313"></a>c) Limpia la red con <span class="in">`simplify()`</span>.</span>
+<span id="cb10-320"><a href="#cb10-320" aria-label="314"></a>d) Visualiza con tamaño proporcional a publicaciones y color por departamento.</span>
+<span id="cb10-321"><a href="#cb10-321" aria-label="315"></a>e) Calcula el perfil completo (usa <span class="in">`perfil_red()`</span> del Ejercicio 1 si lo resolviste).</span>
+<span id="cb10-322"><a href="#cb10-322" aria-label="316"></a>f) ¿Quién es el investigador más central por *betweenness*? ¿Conecta departamentos diferentes?</span>
+<span id="cb10-323"><a href="#cb10-323" aria-label="317"></a></span>
+<span id="cb10-324"><a href="#cb10-324" aria-label="318"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-325"><a href="#cb10-325" aria-label="319"></a>Diseña la red pensando en que las colaboraciones inter-departamento sean menos frecuentes que las intra-departamento. Así la detección de comunidades debería encontrar los departamentos.</span>
+<span id="cb10-326"><a href="#cb10-326" aria-label="320"></a>:::</span>
+<span id="cb10-327"><a href="#cb10-327" aria-label="321"></a></span>
+<span id="cb10-328"><a href="#cb10-328" aria-label="322"></a>---</span>
+<span id="cb10-329"><a href="#cb10-329" aria-label="323"></a></span>
+<span id="cb10-330"><a href="#cb10-330" aria-label="324"></a><span class="fu">## Ejercicio integrador 7: Power-law en el mundo real ⭐⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-331"><a href="#cb10-331" aria-label="325"></a></span>
+<span id="cb10-332"><a href="#cb10-332" aria-label="326"></a>Genera una red BA de 5000 nodos con $m = 2$. Realiza un análisis completo de su distribución de grado:</span>
+<span id="cb10-333"><a href="#cb10-333" aria-label="327"></a></span>
+<span id="cb10-334"><a href="#cb10-334" aria-label="328"></a>a) Histograma de grado con ejes lineales.</span>
+<span id="cb10-335"><a href="#cb10-335" aria-label="329"></a>b) Histograma con eje y logarítmico.</span>
+<span id="cb10-336"><a href="#cb10-336" aria-label="330"></a>c) Gráfico log-log de la distribución de grado (CCDF).</span>
+<span id="cb10-337"><a href="#cb10-337" aria-label="331"></a>d) Ajuste de ley de potencia con <span class="in">`poweRlaw`</span>: reporta $\gamma$ y $x_{\min}$.</span>
+<span id="cb10-338"><a href="#cb10-338" aria-label="332"></a>e) Superpón el ajuste sobre el gráfico CCDF.</span>
+<span id="cb10-339"><a href="#cb10-339" aria-label="333"></a>f) Compara con una red ER del mismo tamaño: ¿el ajuste *power-law* tiene sentido para la red ER?</span>
+<span id="cb10-340"><a href="#cb10-340" aria-label="334"></a>g) Identifica los 20 *hubs* principales. ¿Qué fracción de las aristas totales concentran?</span>
+<span id="cb10-341"><a href="#cb10-341" aria-label="335"></a>h) Elimina los 20 *hubs* y recalcula la distribución de grado. ¿Sigue siendo *power-law*?</span>
+<span id="cb10-342"><a href="#cb10-342" aria-label="336"></a></span>
+<span id="cb10-343"><a href="#cb10-343" aria-label="337"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-344"><a href="#cb10-344" aria-label="338"></a>Para la fracción de aristas de los *hubs*: `sum(degree(g)[top_20]) / (2 * ecount(g))`. Se divide entre $2m$ porque cada arista contribuye al grado de dos nodos (posible sobreconteo si los *hubs* están conectados entre sí).</span>
+<span id="cb10-345"><a href="#cb10-345" aria-label="339"></a>:::</span>
+<span id="cb10-346"><a href="#cb10-346" aria-label="340"></a></span>
+<span id="cb10-347"><a href="#cb10-347" aria-label="341"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-348"><a href="#cb10-348" aria-label="342"></a>Después de eliminar los *hubs*, la cola de la distribución debería "recortarse" pero el cuerpo debería seguir mostrando un patrón *power-law* con un $x_{\min}$ diferente. Las redes BA son *scale-free* en su estructura, no solo en unos pocos nodos.</span>
+<span id="cb10-349"><a href="#cb10-349" aria-label="343"></a>:::</span>
+<span id="cb10-350"><a href="#cb10-350" aria-label="344"></a></span>
+<span id="cb10-351"><a href="#cb10-351" aria-label="345"></a>---</span>
+<span id="cb10-352"><a href="#cb10-352" aria-label="346"></a></span>
+<span id="cb10-353"><a href="#cb10-353" aria-label="347"></a><span class="fu">## Ejercicio integrador 8: Diseña tu propia red ⭐⭐⭐ {.unnumbered}</span></span>
+<span id="cb10-354"><a href="#cb10-354" aria-label="348"></a></span>
+<span id="cb10-355"><a href="#cb10-355" aria-label="349"></a>Elige un sistema real que te interese (ejemplos: red de transporte de tu ciudad, red de personajes de una serie/película, red de interacciones en un ecosistema, red de citas entre artículos científicos) y modélalo como una red.</span>
+<span id="cb10-356"><a href="#cb10-356" aria-label="350"></a></span>
+<span id="cb10-357"><a href="#cb10-357" aria-label="351"></a>**Requisitos mínimos del análisis:**</span>
+<span id="cb10-358"><a href="#cb10-358" aria-label="352"></a></span>
+<span id="cb10-359"><a href="#cb10-359" aria-label="353"></a><span class="ss">1. </span>**Construcción:** Al menos 20 nodos y aristas definidas con sentido.</span>
+<span id="cb10-360"><a href="#cb10-360" aria-label="354"></a><span class="ss">2. </span>**Visualización:** Red con atributos visuales (color, tamaño, etiquetas).</span>
+<span id="cb10-361"><a href="#cb10-361" aria-label="355"></a><span class="ss">3. </span>**Métricas básicas:** Grado, distancia media, diámetro, clustering.</span>
+<span id="cb10-362"><a href="#cb10-362" aria-label="356"></a><span class="ss">4. </span>**Distribución de grado:** Histograma y gráfico log-log.</span>
+<span id="cb10-363"><a href="#cb10-363" aria-label="357"></a><span class="ss">5. </span>**Comunidades:** Detección con al menos un algoritmo.</span>
+<span id="cb10-364"><a href="#cb10-364" aria-label="358"></a><span class="ss">6. </span>**Robustez:** Simulación de fallo aleatorio y ataque dirigido.</span>
+<span id="cb10-365"><a href="#cb10-365" aria-label="359"></a><span class="ss">7. </span>**Interpretación:** Para cada métrica, explica qué significa en el contexto de tu sistema real.</span>
+<span id="cb10-366"><a href="#cb10-366" aria-label="360"></a></span>
+<span id="cb10-367"><a href="#cb10-367" aria-label="361"></a>::: {.callout-note title="💡 Pista 1" collapse="true"}</span>
+<span id="cb10-368"><a href="#cb10-368" aria-label="362"></a>Si no sabes qué sistema elegir, estas son opciones accesibles:</span>
+<span id="cb10-369"><a href="#cb10-369" aria-label="363"></a></span>
+<span id="cb10-370"><a href="#cb10-370" aria-label="364"></a><span class="ss">- </span>**Red de personajes de Harry Potter:** Nodos = personajes, aristas = aparecen juntos en una escena.</span>
+<span id="cb10-371"><a href="#cb10-371" aria-label="365"></a><span class="ss">- </span>**Red de metro/transporte:** Nodos = estaciones, aristas = líneas directas.</span>
+<span id="cb10-372"><a href="#cb10-372" aria-label="366"></a><span class="ss">- </span>**Red de playlist:** Nodos = canciones, aristas = aparecen en la misma playlist.</span>
+<span id="cb10-373"><a href="#cb10-373" aria-label="367"></a><span class="ss">- </span>**Red de ingredientes:** Similar al Ejercicio 5 pero con tu cocina favorita.</span>
+<span id="cb10-374"><a href="#cb10-374" aria-label="368"></a>:::</span>
+<span id="cb10-375"><a href="#cb10-375" aria-label="369"></a></span>
+<span id="cb10-376"><a href="#cb10-376" aria-label="370"></a>::: {.callout-note title="💡 Pista 2" collapse="true"}</span>
+<span id="cb10-377"><a href="#cb10-377" aria-label="371"></a>Estructura sugerida del reporte:</span>
+<span id="cb10-378"><a href="#cb10-378" aria-label="372"></a></span>
+<span id="cb10-379"><a href="#cb10-379" aria-label="373"></a><span class="in">```</span></span>
+<span id="cb10-380"><a href="#cb10-380" aria-label="374"></a><span class="in">## 1. Descripción del sistema</span></span>
+<span id="cb10-381"><a href="#cb10-381" aria-label="375"></a><span class="in">## 2. Construcción de la red</span></span>
+<span id="cb10-382"><a href="#cb10-382" aria-label="376"></a><span class="in">## 3. Visualización</span></span>
+<span id="cb10-383"><a href="#cb10-383" aria-label="377"></a><span class="in">## 4. Análisis de métricas</span></span>
+<span id="cb10-384"><a href="#cb10-384" aria-label="378"></a><span class="in">## 5. Distribución de grado</span></span>
+<span id="cb10-385"><a href="#cb10-385" aria-label="379"></a><span class="in">## 6. Detección de comunidades</span></span>
+<span id="cb10-386"><a href="#cb10-386" aria-label="380"></a><span class="in">## 7. Análisis de robustez</span></span>
+<span id="cb10-387"><a href="#cb10-387" aria-label="381"></a><span class="in">## 8. Conclusiones</span></span>
+<span id="cb10-388"><a href="#cb10-388" aria-label="382"></a><span class="in">```</span></span>
+<span id="cb10-389"><a href="#cb10-389" aria-label="383"></a>:::</span>
+<span id="cb10-390"><a href="#cb10-390" aria-label="384"></a></span>
+<span id="cb10-391"><a href="#cb10-391" aria-label="385"></a>---</span>
+<span id="cb10-392"><a href="#cb10-392" aria-label="386"></a></span>
+<span id="cb10-393"><a href="#cb10-393" aria-label="387"></a><span class="fu">## Rúbrica de autoevaluación general {.unnumbered}</span></span>
+<span id="cb10-394"><a href="#cb10-394" aria-label="388"></a></span>
+<span id="cb10-395"><a href="#cb10-395" aria-label="389"></a>Usa esta rúbrica para evaluar tus soluciones a los ejercicios integradores:</span>
+<span id="cb10-396"><a href="#cb10-396" aria-label="390"></a></span>
+<span id="cb10-397"><a href="#cb10-397" aria-label="391"></a><span class="pp">|</span> Criterio <span class="pp">|</span> Excelente (3) <span class="pp">|</span> Adecuado (2) <span class="pp">|</span> Necesita mejora (1) <span class="pp">|</span></span>
+<span id="cb10-398"><a href="#cb10-398" aria-label="392"></a><span class="pp">|:---------|:-------------|:-------------|:-------------------|</span></span>
+<span id="cb10-399"><a href="#cb10-399" aria-label="393"></a><span class="pp">|</span> **Código** <span class="pp">|</span> Funciona sin errores, bien comentado, usa funciones reutilizables <span class="pp">|</span> Funciona con ajustes menores, comentarios parciales <span class="pp">|</span> Tiene errores o no es reproducible <span class="pp">|</span></span>
+<span id="cb10-400"><a href="#cb10-400" aria-label="394"></a><span class="pp">|</span> **Visualización** <span class="pp">|</span> Gráficos claros con títulos, ejes etiquetados y leyenda <span class="pp">|</span> Gráficos legibles pero incompletos en etiquetado <span class="pp">|</span> Gráficos difíciles de interpretar <span class="pp">|</span></span>
+<span id="cb10-401"><a href="#cb10-401" aria-label="395"></a><span class="pp">|</span> **Interpretación** <span class="pp">|</span> Conecta resultados numéricos con el contexto del problema <span class="pp">|</span> Interpreta parcialmente <span class="pp">|</span> Solo muestra números sin explicación <span class="pp">|</span></span>
+<span id="cb10-402"><a href="#cb10-402" aria-label="396"></a><span class="pp">|</span> **Integración** <span class="pp">|</span> Combina ≥ 3 conceptos del libro de forma coherente <span class="pp">|</span> Combina 2 conceptos <span class="pp">|</span> Aplica conceptos de forma aislada <span class="pp">|</span></span>
+<span id="cb10-403"><a href="#cb10-403" aria-label="397"></a></span>
+<span id="cb10-404"><a href="#cb10-404" aria-label="398"></a>: Rúbrica de autoevaluación {.striped .hover}</span>
 </code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->

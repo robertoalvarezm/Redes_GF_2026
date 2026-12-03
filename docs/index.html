@@ -2,15 +2,18 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.8.25">
+<meta name="generator" content="quarto-1.9.36">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="Roberto Álvarez">
-<meta name="dcterms.date" content="2026-04-20">
+<meta name="dcterms.date" content="2026-04-28">
 
 <title>Análisis de redes en R</title>
 <style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 code{white-space: pre-wrap;}
 span.smallcaps{font-variant: small-caps;}
 div.columns{display: flex; gap: min(4vw, 1.5em);}
@@ -70,19 +73,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="./01-fundamentos-igraph.html" rel="next">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="site_libs/quarto-html/axe/axe-check.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-065a5179aebd64318d7ea99d77b64a9e.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-969ddfa49e00a70eb3423444dbc81f6c.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-065a5179aebd64318d7ea99d77b64a9e.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-a06763021a52c43c40a351ac8b799b8f.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-dbc92dda8186f57fa2e333fbb71d6a9d.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-a06763021a52c43c40a351ac8b799b8f.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-943b5923c44e92211c0aef22d6d9f3c4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-0ebdff9a2ac168aa150b59d4756870bb.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="site_libs/bootstrap/bootstrap-943b5923c44e92211c0aef22d6d9f3c4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-93a40d7e3a8e81dd8d2a99b07d60b185.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-b3a32313c48f4812f6b9ed6fe5ca8917.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-93a40d7e3a8e81dd8d2a99b07d60b185.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -299,9 +301,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
   <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
-    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
-      <a href="./index.html" class="sidebar-logo-link">
-      </a>
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="./">Análisis de redes en R</a> 
         <div class="sidebar-tools-main">
@@ -439,7 +439,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">April 20, 2026</p>
+      <p class="date">April 28, 2026</p>
     </div>
   </div>
   
@@ -531,7 +531,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <tr class="odd">
 <td style="text-align: center;">7</td>
 <td>Detección de comunidades</td>
-<td>¿Cómo se agrupan la red?</td>
+<td>¿Cómo se agrupa la red?</td>
 </tr>
 <tr class="even">
 <td style="text-align: center;">8</td>
@@ -1147,7 +1147,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb2-28"><a href="#cb2-28"></a><span class="pp">|</span> 4 <span class="pp">|</span> Clustering y transitividad <span class="pp">|</span> ¿Los amigos de tus amigos son tus amigos? <span class="pp">|</span></span>
 <span id="cb2-29"><a href="#cb2-29"></a><span class="pp">|</span> 5 <span class="pp">|</span> Robustez de redes <span class="pp">|</span> ¿Qué pasa si falla un nodo crítico? <span class="pp">|</span></span>
 <span id="cb2-30"><a href="#cb2-30"></a><span class="pp">|</span> 6 <span class="pp">|</span> Medidas de centralidad <span class="pp">|</span> ¿Cuáles son los nodos más importantes en una red? ?<span class="pp">|</span></span>
-<span id="cb2-31"><a href="#cb2-31"></a><span class="pp">|</span> 7 <span class="pp">|</span> Detección de comunidades <span class="pp">|</span> ¿Cómo se agrupan la red? <span class="pp">|</span></span>
+<span id="cb2-31"><a href="#cb2-31"></a><span class="pp">|</span> 7 <span class="pp">|</span> Detección de comunidades <span class="pp">|</span> ¿Cómo se agrupa la red? <span class="pp">|</span></span>
 <span id="cb2-32"><a href="#cb2-32"></a><span class="pp">|</span> 8 <span class="pp">|</span> visNetwork y networkD3 <span class="pp">|</span> ¿Cómo se ve mejor  una red? <span class="pp">|</span></span>
 <span id="cb2-33"><a href="#cb2-33"></a><span class="pp">|</span> Integradores <span class="pp">|</span> Ejercicios finales <span class="pp">|</span> ¿Puedes analizar una red completa de principio a fin? <span class="pp">|</span></span>
 <span id="cb2-34"><a href="#cb2-34"></a></span>

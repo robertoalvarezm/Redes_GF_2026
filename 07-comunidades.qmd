@@ -126,6 +126,9 @@ lay <- layout_with_fr(g)
 
 ### 1. Edge Betweenness (`cluster_edge_betweenness`)
 
+
+
+
 **Tipo:** Jerárquico divisivo (Girvan-Newman).
 
 **Idea:** Elimina iterativamente la arista con mayor intermediación (*edge betweenness*). Las aristas "puente" entre comunidades tienen alta intermediación, así que al eliminarlas la red se fragmenta en comunidades.
@@ -152,6 +155,8 @@ plot(c_eb, g, layout = lay,
 plot_dendrogram(c_eb, mode = "hclust",
                 main = "Dendrograma")
 ```
+
+
 
 ### 2. Fast Greedy (`cluster_fast_greedy`)
 
