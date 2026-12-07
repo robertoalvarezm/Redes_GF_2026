@@ -29,6 +29,7 @@ book:
     - 07-comunidades.qmd
     - 08-Visnetworks.qmd
     - 09-tutorial_igraph_cytoscape_gephi.qmd
+    - 10-tutorial_inferencia_redes.qmd
     - 99-ejercicios-integradores.qmd
     - references.qmd
 

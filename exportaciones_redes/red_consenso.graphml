@@ -1,0 +1,389 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://graphml.graphdrawing.org/xmlns
+         http://graphml.graphdrawing.org/xmlns/1.0/graphml.xsd">
+<!-- Created by igraph -->
+  <key id="v_name" for="node" attr.name="name" attr.type="string"/>
+  <key id="v_grado_verdadero" for="node" attr.name="grado_verdadero" attr.type="double"/>
+  <key id="v_x" for="node" attr.name="x" attr.type="double"/>
+  <key id="v_y" for="node" attr.name="y" attr.type="double"/>
+  <key id="v_label" for="node" attr.name="label" attr.type="string"/>
+  <key id="v_grado_consenso" for="node" attr.name="grado_consenso" attr.type="double"/>
+  <key id="e_n_metodos" for="edge" attr.name="n_metodos" attr.type="double"/>
+  <key id="e_metodos" for="edge" attr.name="metodos" attr.type="string"/>
+  <key id="e_rho_spearman" for="edge" attr.name="rho_spearman" attr.type="double"/>
+  <key id="e_signo" for="edge" attr.name="signo" attr.type="string"/>
+  <key id="e_weight" for="edge" attr.name="weight" attr.type="double"/>
+  <key id="e_verdadera" for="edge" attr.name="verdadera" attr.type="boolean"/>
+  <key id="e_distancia_real" for="edge" attr.name="distancia_real" attr.type="double"/>
+  <graph id="G" edgedefault="undirected">
+    <node id="n0">
+      <data key="v_name">S01</data>
+      <data key="v_grado_verdadero">2</data>
+      <data key="v_x">74.7528730212641</data>
+      <data key="v_y">-15.1229411009045</data>
+      <data key="v_label">S01</data>
+      <data key="v_grado_consenso">0</data>
+    </node>
+    <node id="n1">
+      <data key="v_name">S02</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">16.5738325552663</data>
+      <data key="v_y">-89.9432043440341</data>
+      <data key="v_label">S02</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n2">
+      <data key="v_name">S03</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">-103.876689237927</data>
+      <data key="v_y">-154.597147760533</data>
+      <data key="v_label">S03</data>
+      <data key="v_grado_consenso">1</data>
+    </node>
+    <node id="n3">
+      <data key="v_name">S04</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">152.877780149375</data>
+      <data key="v_y">-31.8976433043398</data>
+      <data key="v_label">S04</data>
+      <data key="v_grado_consenso">1</data>
+    </node>
+    <node id="n4">
+      <data key="v_name">S05</data>
+      <data key="v_grado_verdadero">2</data>
+      <data key="v_x">-274.521682254246</data>
+      <data key="v_y">-18.0428512463963</data>
+      <data key="v_label">S05</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n5">
+      <data key="v_name">S06</data>
+      <data key="v_grado_verdadero">4</data>
+      <data key="v_x">22.1607146931184</data>
+      <data key="v_y">179.152029981846</data>
+      <data key="v_label">S06</data>
+      <data key="v_grado_consenso">6</data>
+    </node>
+    <node id="n6">
+      <data key="v_name">S07</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">-241.19441401623</data>
+      <data key="v_y">-167.806903132233</data>
+      <data key="v_label">S07</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n7">
+      <data key="v_name">S08</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">144.397493490673</data>
+      <data key="v_y">143.787916093203</data>
+      <data key="v_label">S08</data>
+      <data key="v_grado_consenso">4</data>
+    </node>
+    <node id="n8">
+      <data key="v_name">S09</data>
+      <data key="v_grado_verdadero">5</data>
+      <data key="v_x">79.534310302086</data>
+      <data key="v_y">67.7702865683382</data>
+      <data key="v_label">S09</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n9">
+      <data key="v_name">S10</data>
+      <data key="v_grado_verdadero">2</data>
+      <data key="v_x">224.091333563649</data>
+      <data key="v_y">54.7109181986285</data>
+      <data key="v_label">S10</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n10">
+      <data key="v_name">S11</data>
+      <data key="v_grado_verdadero">4</data>
+      <data key="v_x">-115.532808091679</data>
+      <data key="v_y">79.8923197935672</data>
+      <data key="v_label">S11</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n11">
+      <data key="v_name">S12</data>
+      <data key="v_grado_verdadero">2</data>
+      <data key="v_x">-329.025041924099</data>
+      <data key="v_y">-94.2026041720919</data>
+      <data key="v_label">S12</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n12">
+      <data key="v_name">S13</data>
+      <data key="v_grado_verdadero">4</data>
+      <data key="v_x">-165.394624539995</data>
+      <data key="v_y">-219.463232139886</data>
+      <data key="v_label">S13</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n13">
+      <data key="v_name">S14</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">-118.837192435522</data>
+      <data key="v_y">188.114261945455</data>
+      <data key="v_label">S14</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n14">
+      <data key="v_name">S15</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">-81.8335935125166</data>
+      <data key="v_y">-268.129403780017</data>
+      <data key="v_label">S15</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n15">
+      <data key="v_name">S16</data>
+      <data key="v_grado_verdadero">4</data>
+      <data key="v_x">-144.724830129546</data>
+      <data key="v_y">-60.3475952252709</data>
+      <data key="v_label">S16</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n16">
+      <data key="v_name">S17</data>
+      <data key="v_grado_verdadero">2</data>
+      <data key="v_x">-133.926466145774</data>
+      <data key="v_y">-328.568341688897</data>
+      <data key="v_label">S17</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n17">
+      <data key="v_name">S18</data>
+      <data key="v_grado_verdadero">5</data>
+      <data key="v_x">-26.6815114467353</data>
+      <data key="v_y">-17.4232406628684</data>
+      <data key="v_label">S18</data>
+      <data key="v_grado_consenso">2</data>
+    </node>
+    <node id="n18">
+      <data key="v_name">S19</data>
+      <data key="v_grado_verdadero">3</data>
+      <data key="v_x">-66.2887413427848</data>
+      <data key="v_y">200.396103241724</data>
+      <data key="v_label">S19</data>
+      <data key="v_grado_consenso">3</data>
+    </node>
+    <node id="n19">
+      <data key="v_name">S20</data>
+      <data key="v_grado_verdadero">0</data>
+      <data key="v_x">190.905545166001</data>
+      <data key="v_y">-280.632390381655</data>
+      <data key="v_label">S20</data>
+      <data key="v_grado_consenso">0</data>
+    </node>
+    <edge source="n1" target="n3">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">CLR; Corr. parcial; GENIE3</data>
+      <data key="e_rho_spearman">-0.118097952448811</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.118097952448811</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n1" target="n12">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.268179704492612</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.268179704492612</data>
+      <data key="e_verdadera">false</data>
+      <data key="e_distancia_real">2</data>
+    </edge>
+    <edge source="n1" target="n17">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">0.318678466961674</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.318678466961674</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n2" target="n14">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.51966399159979</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.51966399159979</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n4" target="n5">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; CLR; GENIE3</data>
+      <data key="e_rho_spearman">-0.185109127728193</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.185109127728193</data>
+      <data key="e_verdadera">false</data>
+      <data key="e_distancia_real">4</data>
+    </edge>
+    <edge source="n4" target="n11">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.274737868446711</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.274737868446711</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n4" target="n15">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.385886147153679</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.385886147153679</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n5" target="n7">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.371479786994675</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.371479786994675</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n5" target="n8">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">0.321789544738618</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.321789544738618</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n5" target="n9">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">0.239588989724743</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.239588989724743</data>
+      <data key="e_verdadera">false</data>
+      <data key="e_distancia_real">2</data>
+    </edge>
+    <edge source="n5" target="n13">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.265370134253356</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.265370134253356</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n5" target="n18">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; Corr. parcial; GENIE3</data>
+      <data key="e_rho_spearman">-0.189357233930848</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.189357233930848</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n6" target="n11">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">0.455756393909848</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.455756393909848</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n6" target="n12">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.344696617415435</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.344696617415435</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n7" target="n8">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.372279306982675</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.372279306982675</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n7" target="n9">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.388761719042976</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.388761719042976</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n7" target="n16">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; CLR; GENIE3</data>
+      <data key="e_rho_spearman">0.200829520738018</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.200829520738018</data>
+      <data key="e_verdadera">false</data>
+      <data key="e_distancia_real">5</data>
+    </edge>
+    <edge source="n10" target="n15">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.220949523738093</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.220949523738093</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n10" target="n17">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.273192829820746</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.273192829820746</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n12" target="n15">
+      <data key="e_n_metodos">5</data>
+      <data key="e_metodos">Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.484317107927698</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.484317107927698</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n13" target="n18">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.332100802520063</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.332100802520063</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n14" target="n16">
+      <data key="e_n_metodos">3</data>
+      <data key="e_metodos">Spearman; CLR; GENIE3</data>
+      <data key="e_rho_spearman">0.249451736293407</data>
+      <data key="e_signo">positiva</data>
+      <data key="e_weight">0.249451736293407</data>
+      <data key="e_verdadera">true</data>
+      <data key="e_distancia_real">1</data>
+    </edge>
+    <edge source="n16" target="n18">
+      <data key="e_n_metodos">4</data>
+      <data key="e_metodos">Spearman; Corr. parcial; glasso + StARS; GENIE3</data>
+      <data key="e_rho_spearman">-0.279840996024901</data>
+      <data key="e_signo">negativa</data>
+      <data key="e_weight">0.279840996024901</data>
+      <data key="e_verdadera">false</data>
+      <data key="e_distancia_real">4</data>
+    </edge>
+  </graph>
+</graphml>

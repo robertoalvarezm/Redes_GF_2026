@@ -1,0 +1,24 @@
+Source,Target,Type,n_metodos,metodos,rho_spearman,signo,Weight,verdadera,distancia_real
+S02,S04,Undirected,3,CLR; Corr. parcial; GENIE3,-0.11809795244881124,negativa,0.11809795244881124,TRUE,1
+S02,S13,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.26817970449261236,negativa,0.26817970449261236,FALSE,2
+S02,S18,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,0.31867846696167407,positiva,0.31867846696167407,TRUE,1
+S03,S15,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.51966399159979,negativa,0.51966399159979,TRUE,1
+S05,S06,Undirected,3,Spearman; CLR; GENIE3,-0.1851091277281932,negativa,0.1851091277281932,FALSE,4
+S05,S12,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.2747378684467112,negativa,0.2747378684467112,TRUE,1
+S05,S16,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.3858861471536789,negativa,0.3858861471536789,TRUE,1
+S06,S08,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.37147978699467493,negativa,0.37147978699467493,TRUE,1
+S06,S09,Undirected,3,Spearman; glasso + StARS; GENIE3,0.3217895447386185,positiva,0.3217895447386185,TRUE,1
+S06,S10,Undirected,3,Spearman; glasso + StARS; GENIE3,0.23958898972474313,positiva,0.23958898972474313,FALSE,2
+S06,S14,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.26537013425335637,negativa,0.26537013425335637,TRUE,1
+S06,S19,Undirected,3,Spearman; Corr. parcial; GENIE3,-0.1893572339308483,negativa,0.1893572339308483,TRUE,1
+S07,S12,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,0.45575639390984785,positiva,0.45575639390984785,TRUE,1
+S07,S13,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.34469661741543545,negativa,0.34469661741543545,TRUE,1
+S08,S09,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.37227930698267464,negativa,0.37227930698267464,TRUE,1
+S08,S10,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.38876171904297613,negativa,0.38876171904297613,TRUE,1
+S08,S17,Undirected,3,Spearman; CLR; GENIE3,0.20082952073801846,positiva,0.20082952073801846,FALSE,5
+S11,S16,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.22094952373809348,negativa,0.22094952373809348,TRUE,1
+S11,S18,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.27319282982074555,negativa,0.27319282982074555,TRUE,1
+S13,S16,Undirected,5,Spearman; CLR; Corr. parcial; glasso + StARS; GENIE3,-0.4843171079276983,negativa,0.4843171079276983,TRUE,1
+S14,S19,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.332100802520063,negativa,0.332100802520063,TRUE,1
+S15,S17,Undirected,3,Spearman; CLR; GENIE3,0.2494517362934074,positiva,0.2494517362934074,TRUE,1
+S17,S19,Undirected,4,Spearman; Corr. parcial; glasso + StARS; GENIE3,-0.27984099602490065,negativa,0.27984099602490065,FALSE,4

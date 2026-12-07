@@ -1,0 +1,1082 @@
+# Introducción: el problema inverso {#sec-intro}
+
+En los capítulos anteriores la red era un dato: una tabla de aristas que había que dibujar, explorar o exportar. En la práctica, casi nunca observamos las aristas. Medimos abundancias, expresión o concentraciones de los nodos, y la red se **infiere**. Es un problema inverso mal planteado: con $p$ nodos hay $p(p-1)/2$ aristas posibles, normalmente más que muestras, y muchos grafos distintos son compatibles con los mismos datos.
+
+Este capítulo sigue el documento *Métodos de inferencia de redes biológicas: un panorama crítico*, y su pregunta central: no qué método es mejor, sino **qué significa una arista** en cada uno. Hay cuatro niveles:
+
+| Nivel | Significado de la arista | Ejemplos en este capítulo | Datos que exige |
+|-------|--------------------------|----------------------------|-----------------|
+| 1. Marginal | Las dos variables covarían | Spearman, información mutua (ARACNE, CLR) | Transversales |
+| 2. Condicional | Covarían aun controlando por todas las demás | Correlación parcial por contracción, selección de vecindarios y *graphical lasso* con StARS | Transversales |
+| 3. Predictiva / causal | Una predice a la otra; dirección bajo supuestos | GENIE3 (bosques aleatorios), algoritmo PC | Transversales (± intervenciones) |
+| 4. Dinámica | Una aparece en la ecuación de cambio de la otra | Lotka-Volterra generalizado (gLV) por regresión, Granger/VAR | Series de tiempo con perturbaciones |
+
+La estrategia del capítulo es la que permite aprender algo de los métodos: **simular una comunidad con una red de interacción conocida**, generar los datos que veríamos en un estudio real, inferir la red con cada método y compararla con la verdad. Así podemos medir el desempeño y, sobre todo, **ver** los errores: qué aristas falsas aparecen y por qué.
+
+::: callout-note
+## Relación con los capítulos anteriores
+Usaremos lo aprendido sobre visNetwork (comparaciones con coordenadas fijas, colores por categoría), networkD3 (Sankey y redes de fuerzas) y la exportación a Gephi y Cytoscape. La simulación de microbioma de los capítulos anteriores era estadística (factores latentes); aquí la sustituimos por una **dinámica ecológica** (gLV) para que la red verdadera tenga un significado mecanístico.
+:::
+
+## Paquetes {#sec-paquetes}
+
+Todo el capítulo usa paquetes ligeros de CRAN. Los métodos que tienen un paquete especializado (SPIEC-EASI, NetCoMi, pcalg, GENIE3) se implementan aquí "a mano" o con un equivalente, y el código con el paquete original aparece en bloques opcionales (@sec-paquetes-completos).
+
+```{r}
+#| label: instalar
+#| eval: false
+install.packages(c("igraph", "deSolve", "corpcor", "huge", "parmigene",
+                   "ranger", "glmnet", "dplyr", "visNetwork", "networkD3",
+                   "htmlwidgets"))
+```
+
+```{r}
+#| label: cargar-paquetes
+library(igraph)      # redes, distancias, exportación
+library(deSolve)     # integración de la dinámica gLV
+library(corpcor)     # correlación parcial por contracción (Schäfer y Strimmer)
+library(huge)        # selección de vecindarios / graphical lasso + StARS
+library(parmigene)   # información mutua kNN, ARACNE, CLR
+library(ranger)      # bosques aleatorios rápidos (GENIE3)
+library(glmnet)      # regresión penalizada (gLV)
+library(dplyr)
+library(visNetwork)
+library(networkD3)
+library(htmlwidgets)
+
+dir_salida <- "exportaciones_redes"
+dir.create(dir_salida, showWarnings = FALSE)
+```
+
+# La comunidad simulada {#sec-simulacion}
+
+## Dinámica de Lotka-Volterra generalizada
+
+Simulamos $p = 20$ especies con dinámica gLV:
+
+$$
+\frac{dx_i}{dt} = x_i\Big(\mu_i + \sum_{j=1}^{p} a_{ij}\,x_j\Big),
+$$
+
+donde $a_{ij}$ es el efecto de la especie $j$ sobre la tasa de crecimiento per cápita de $i$. La matriz $A$ **es** la red verdadera: hay una arista dirigida $j \to i$ si $a_{ij} \neq 0$, con signo.
+
+Diseño de $A$:
+
+- Autolimitación en la diagonal, $a_{ii} = -1$.
+- Aproximadamente 8 % de las entradas fuera de la diagonal distintas de cero, con magnitud entre 0.15 y 0.4.
+- Dos tercios de las interacciones negativas (competencia, depredación) y un tercio positivas.
+
+Con interacciones débiles frente a la autolimitación, el equilibrio interior es estable, lo que verificamos con los autovalores.
+
+```{r}
+#| label: matriz-A
+p <- 20
+especies <- sprintf("S%02d", seq_len(p))
+
+#' Matriz de interacción gLV esparsa con autolimitación.
+#' Convención: A[i, j] = efecto de la especie j sobre la especie i (j -> i).
+simular_A <- function(p, densidad = 0.08, fuerza = 0.4, prop_pos = 0.35,
+                      semilla = 8) {
+  set.seed(semilla)
+  A <- matrix(0, p, p, dimnames = list(especies, especies))
+  fuera <- which(row(A) != col(A))
+  sel <- fuera[runif(length(fuera)) < densidad]
+  A[sel] <- runif(length(sel), 0.15, fuerza) *
+            ifelse(runif(length(sel)) < prop_pos, 1, -1)
+  diag(A) <- -1
+  A
+}
+
+A <- simular_A(p)
+
+# Verdades para evaluar: dirigida (j -> i) y no dirigida (esqueleto)
+V_dir <- A != 0; diag(V_dir) <- FALSE
+V_und <- V_dir | t(V_dir)
+
+c(aristas_dirigidas   = sum(V_dir),
+  aristas_no_dirigidas = sum(V_und) / 2,
+  densidad_no_dirigida = round(sum(V_und) / (p * (p - 1)), 3),
+  max_Re_autovalor     = round(max(Re(eigen(A)$values)), 3))
+```
+
+La densidad no dirigida es la **línea base del azar** para el AUPR (@sec-evaluacion): un método que ordena las aristas al azar obtiene un AUPR igual a la densidad.
+
+## La red verdadera
+
+Antes de inferir nada, la miramos. Calculamos un *layout* una sola vez y lo **reusamos en todas las figuras del capítulo**: así, al comparar redes inferidas, cualquier diferencia visual se debe a las aristas y no a que los nodos se movieron.
+
+```{r}
+#| label: red-verdadera
+g_verdad <- graph_from_adjacency_matrix(t(V_dir) * 1, mode = "directed")
+# t(): en igraph, M[i, j] = 1 significa arista i -> j; en A es j -> i.
+
+set.seed(3)
+xy <- layout_with_fr(as_undirected(g_verdad)) * 90
+rownames(xy) <- especies
+
+nodos_base <- data.frame(id = especies, label = especies,
+                         x = xy[, 1], y = xy[, 2],
+                         grado_verdadero = degree(as_undirected(g_verdad)),
+                         color = "#4C72B0", font.size = 16)
+
+aristas_verdad <- which(V_dir, arr.ind = TRUE) %>%
+  as.data.frame() %>%
+  transmute(from = especies[col], to = especies[row],
+            a = A[cbind(row, col)],
+            color = ifelse(a > 0, "#2E7D32", "#C62828"),
+            width = 1 + 8 * abs(a),
+            title = sprintf("%s → %s<br>a = %.2f", from, to, a))
+
+visNetwork(nodos_base, aristas_verdad, width = "100%", height = "550px",
+           main = "Red de interacción verdadera (matriz A)",
+           submain = "Verde: efecto positivo · rojo: negativo · grosor ∝ |a_ij|") %>%
+  visNodes(shape = "dot", size = 18) %>%
+  visEdges(arrows = list(to = list(enabled = TRUE, scaleFactor = 0.6)),
+           smooth = list(enabled = TRUE, type = "curvedCW", roundness = 0.1)) %>%
+  visPhysics(enabled = FALSE) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+::: callout-tip
+## Por qué `as_undirected()` y no `as.undirected()`
+En igraph ≥ 2.0 las funciones con punto están deprecadas. Si usas igraph 1.x y `as_undirected()` no existe, sustitúyela por `as.undirected()`.
+:::
+
+## Datos transversales: muchos hospederos en equilibrio
+
+Un estudio típico de microbioma toma **una muestra por individuo**. Lo imitamos así: cada uno de $n = 200$ hospederos tiene tasas de crecimiento ligeramente distintas, $\mu_h = \exp(\varepsilon)$ con $\varepsilon \sim N(0, 0.3^2)$ (dieta, genotipo, ambiente), y su comunidad está en el equilibrio $x^*_h = -A^{-1}\mu_h$. Después, la secuenciación produce **conteos** con profundidad arbitraria: un muestreo multinomial de las proporciones.
+
+```{r}
+#| label: datos-transversales
+#' Equilibrios de gLV bajo variación de mu entre hospederos + secuenciación.
+#' Se descartan los hospederos sin equilibrio factible (alguna x* <= 0).
+simular_transversal <- function(A, n = 200, sd_mu = 0.3,
+                                profundidad = c(3000, 10000), semilla = 11) {
+  set.seed(semilla)
+  p <- nrow(A); X <- matrix(NA, n, p, dimnames = list(NULL, colnames(A))); k <- 0
+  while (k < n) {
+    mu <- exp(rnorm(p, 0, sd_mu))
+    x  <- -solve(A, mu)
+    if (all(x > 0)) { k <- k + 1; X[k, ] <- x }
+  }
+  prof <- round(runif(n, profundidad[1], profundidad[2]))
+  conteos <- t(sapply(seq_len(n), function(h) rmultinom(1, prof[h], X[h, ] / sum(X[h, ]))))
+  colnames(conteos) <- colnames(A)
+  list(absolutas = X, conteos = conteos)
+}
+
+tr <- simular_transversal(A)
+tr$conteos[1:5, 1:8]
+```
+
+Trabajamos con la transformación log-cociente centrada (clr), que es el estándar para datos composicionales:
+
+$$
+\operatorname{clr}(x)_i = \log\frac{x_i}{g(x)}, \qquad g(x) = \Big(\prod_{j=1}^{p} x_j\Big)^{1/p}.
+$$
+
+```{r}
+#| label: clr
+#' clr con pseudoconteo. Se llama clr_t para no chocar con parmigene::clr().
+clr_t <- function(X, pseudo = 0.5) { L <- log(X + pseudo); L - rowMeans(L) }
+Z <- clr_t(tr$conteos)
+n <- nrow(Z)
+```
+
+::: callout-important
+## ¿Qué relación hay entre los datos y $A$?
+Como $x^* = -A^{-1}\mu$, la covarianza de las abundancias absolutas es $A^{-1} D A^{-\top}$ (con $D$ la covarianza de $\mu$), y su **precisión** es $A^{\top} D^{-1} A$. La entrada $(i,j)$ de la precisión es distinta de cero si $i$ y $j$ interactúan **o si ambas afectan a una tercera especie** $k$ (los "co-padres" de $k$). Por eso, aun en el caso ideal, un método condicional recupera el esqueleto de $A$ **más** algunas aristas entre co-padres. Esto ilustra la sección 2 del documento: bajar un nivel en la jerarquía elimina falsos positivos, pero cada nivel tiene sus propios supuestos.
+:::
+
+## Series de tiempo con perturbaciones
+
+Para los métodos dinámicos simulamos lo que haría un experimento longitudinal: 8 réplicas (p. ej., ratones gnotobióticos) con condiciones iniciales distintas, muestreadas cada 0.5 unidades de tiempo durante 40 unidades, con **dos perturbaciones** (en $t = 15$ y $t = 28$, tres especies al azar caen al 10 %, como un antibiótico) y ruido de medición lognormal de 5 %. Las abundancias son **absolutas** (qPCR o *spike-ins*), un requisito de gLV.
+
+```{r}
+#| label: series-tiempo
+glv <- function(t, x, par) list(x * (par$mu + par$A %*% x))
+
+simular_series <- function(A, n_rep = 8, t_fin = 40, dt = 0.5,
+                           t_pert = c(15, 28), n_pert = 3, ruido = 0.05,
+                           semilla = 21) {
+  set.seed(semilla); p <- nrow(A)
+  repeat { mu <- exp(rnorm(p, 0, 0.3)); xeq <- -solve(A, mu); if (all(xeq > 0)) break }
+  tiempos <- seq(0, t_fin, by = dt)
+  series <- lapply(seq_len(n_rep), function(r) {
+    x0 <- xeq * exp(rnorm(p, 0, 0.7))
+    # Eventos de deSolve: multiplicar por 0.1 a las especies perturbadas
+    pert <- data.frame(var = rep(colnames(A), length(t_pert)),
+                       time = rep(t_pert, each = p), value = 1, method = "mult")
+    for (k in seq_along(t_pert)) pert$value[(k - 1) * p + sample(p, n_pert)] <- 0.1
+    sol <- ode(setNames(x0, colnames(A)), tiempos, glv, list(mu = mu, A = A),
+               events = list(data = pert))
+    X <- sol[, -1] * exp(rnorm(length(sol[, -1]), 0, ruido))
+    data.frame(replica = r, tiempo = sol[, 1], X, check.names = FALSE)
+  })
+  list(datos = do.call(rbind, series), mu = mu, t_pert = t_pert, dt = dt)
+}
+
+st <- simular_series(A)
+
+d1 <- subset(st$datos, replica == 1)
+matplot(d1$tiempo, log10(as.matrix(d1[, especies])), type = "l", lty = 1,
+        col = hcl.colors(p, "Dark 3"), xlab = "tiempo", ylab = "log10 abundancia",
+        main = "Réplica 1: dinámica gLV con dos perturbaciones")
+abline(v = st$t_pert, lty = 2, col = "grey40")
+```
+
+# Evaluación contra la verdad {#sec-evaluacion}
+
+Las redes biológicas son esparsas, así que el AUROC es engañosamente alto aun para métodos casi aleatorios. Usamos, como recomienda el documento (sección 12):
+
+- **AUPR** (área bajo la curva precisión-exhaustividad, calculada como precisión promedio) y su **cociente** respecto al azar, que es igual a la densidad de la red.
+- **Precisión temprana** $P@k$: la fracción de aristas verdaderas entre las $k$ mejor puntuadas, con $k$ igual al número de aristas verdaderas. Es lo que importa cuando sólo validas experimentalmente las primeras.
+
+Todos los métodos devuelven una **matriz de puntajes** $p \times p$ con la misma convención que $A$: `score[i, j]` es la evidencia de una arista $j \to i$ (en métodos no dirigidos, la matriz es simétrica).
+
+```{r}
+#| label: funciones-evaluacion
+#' Evalúa una matriz de puntajes contra una verdad binaria.
+#' Los empates (p. ej., muchos ceros tras ARACNE) se rompen al azar con semilla fija.
+evaluar <- function(score, verdad, dirigida = FALSE) {
+  idx <- if (dirigida) row(score) != col(score) else upper.tri(score)
+  s <- abs(score[idx]); y <- verdad[idx]
+  set.seed(1); o <- order(s, -runif(length(s)), decreasing = TRUE); y <- y[o]
+  prec <- cumsum(y) / seq_along(y)
+  c(AUPR = sum(prec[y]) / sum(y),
+    azar = mean(y),
+    cociente = (sum(prec[y]) / sum(y)) / mean(y),
+    P_k = prec[sum(y)])
+}
+
+#' Curva precisión-exhaustividad (para graficar).
+curva_pr <- function(score, verdad, dirigida = FALSE) {
+  idx <- if (dirigida) row(score) != col(score) else upper.tri(score)
+  s <- abs(score[idx]); y <- verdad[idx]
+  set.seed(1); o <- order(s, -runif(length(s)), decreasing = TRUE); y <- y[o]
+  data.frame(exhaustividad = cumsum(y) / sum(y), precision = cumsum(y) / seq_along(y))
+}
+
+#' Matriz de puntajes → tabla de las k aristas mejor puntuadas, clasificadas.
+#' estado: "Verdadera" (distancia 1 en el esqueleto verdadero), "A dos pasos"
+#' (distancia 2: indirecta o entre co-padres) o "Lejana" (distancia >= 3).
+dist_verdad <- distances(as_undirected(g_verdad))[especies, especies]
+
+top_aristas <- function(score, metodo, k = sum(V_und) / 2, dirigida = FALSE) {
+  idx <- which(if (dirigida) row(score) != col(score) else upper.tri(score),
+               arr.ind = TRUE)
+  s <- abs(score[idx])
+  set.seed(1); o <- order(s, -runif(length(s)), decreasing = TRUE)[seq_len(k)]
+  idx <- idx[o, , drop = FALSE]
+  d <- dist_verdad[idx]
+  data.frame(metodo = metodo,
+             from = colnames(score)[idx[, "col"]],   # j
+             to   = rownames(score)[idx[, "row"]],   # i   (arista j -> i)
+             score = score[idx],
+             estado = factor(ifelse(d == 1, "Verdadera",
+                                    ifelse(d == 2, "A dos pasos", "Lejana")),
+                             levels = c("Verdadera", "A dos pasos", "Lejana")))
+}
+```
+
+# Nivel 1: asociación marginal {#sec-marginal}
+
+## Correlación de Spearman
+
+La línea base de cualquier análisis (sección 3 del documento): rápida, interpretable y, como veremos, difícil de superar.
+
+```{r}
+#| label: spearman
+scores <- list()
+sp <- cor(Z, method = "spearman"); diag(sp) <- 0
+scores$Spearman <- sp
+```
+
+## Información mutua: kNN, ARACNE y CLR
+
+La información mutua (IM) captura dependencias no lineales. Usamos el estimador de $k$ vecinos de Kraskov, Stögbauer y Grassberger (`knnmi.all()`, que espera **variables en filas**) y dos maneras de podar aristas indirectas:
+
+- **ARACNE**: en cada triángulo elimina la arista más débil si $I(A;C) \le \min[I(A;B), I(B;C)]$ (desigualdad de procesamiento de datos). Es exacto sólo si la red verdadera es un árbol.
+- **CLR**: transforma cada IM en un puntaje $z$ respecto al fondo de ambos nodos, lo que corrige por nodos con IM alta con todos.
+
+```{r}
+#| label: informacion-mutua
+mi <- knnmi.all(t(Z), k = 3)                 # variables en filas
+dimnames(mi) <- list(especies, especies)
+
+scores$`IM (kNN)` <- mi
+scores$ARACNE <- aracne.a(mi, eps = 0.05)
+scores$CLR    <- parmigene::clr(mi)
+for (m in c("ARACNE", "CLR")) dimnames(scores[[m]]) <- dimnames(mi)
+```
+
+::: callout-note
+Con $n = 200$ y relaciones casi lineales, la IM tiene poca ventaja y mucho ruido de estimación: es lo que el documento anticipa (sección 4) al decir que conviene con cientos o miles de muestras y relaciones no lineales, como en célula única.
+:::
+
+# Nivel 2: asociación condicional {#sec-condicional}
+
+## Correlación parcial por contracción
+
+Con $p$ moderado, la manera más simple de pasar de lo marginal a lo condicional es invertir una covarianza regularizada. `pcor.shrink()` usa el estimador de contracción de Schäfer y Strimmer (2005), que funciona aun con $n$ pequeño.
+
+```{r}
+#| label: pcor
+pc_s <- pcor.shrink(Z, verbose = FALSE)
+pc_s <- matrix(pc_s, p, p, dimnames = list(especies, especies)); diag(pc_s) <- 0
+scores$`Corr. parcial` <- pc_s
+```
+
+## Estilo SPIEC-EASI: clr + modelo gráfico + StARS
+
+SPIEC-EASI (Kurtz et al., 2015) es clr seguido de un modelo gráfico gaussiano esparso con $\lambda$ elegido por **StARS**: el $\lambda$ más pequeño con el que la red es estable bajo submuestreo. Lo reproducimos con `huge`, con los dos estimadores:
+
+- **MB**: selección de vecindarios (regresiones lasso de cada nodo contra los demás).
+- **glasso**: *graphical lasso*, que estima directamente la matriz de precisión.
+
+Como puntaje de cada arista usamos su **frecuencia de selección** en los submuestreos de StARS al $\lambda$ óptimo, que es más informativa que la red binaria.
+
+```{r}
+#| label: spiec-easi-huge
+#' SPIEC-EASI "a mano": clr ya aplicado en Z; huge + StARS.
+#' Devuelve la estabilidad de cada arista (0-1) en el lambda óptimo.
+modelo_grafico_stars <- function(Z, metodo = c("mb", "glasso"), rep = 30,
+                                 umbral = 0.05, semilla = 1) {
+  metodo <- match.arg(metodo)
+  set.seed(semilla)
+  ajuste <- huge(Z, method = metodo, nlambda = 20, lambda.min.ratio = 0.05,
+                 verbose = FALSE)
+  sel <- huge.select(ajuste, criterion = "stars", stars.thresh = umbral,
+                     rep.num = rep, verbose = FALSE)
+  est <- as.matrix(sel$merge[[sel$opt.index]])
+  dimnames(est) <- list(colnames(Z), colnames(Z))
+  attr(est, "lambda") <- sel$opt.lambda
+  attr(est, "red")    <- as.matrix(sel$refit)
+  est
+}
+
+scores$`MB + StARS`     <- modelo_grafico_stars(Z, "mb")
+scores$`glasso + StARS` <- modelo_grafico_stars(Z, "glasso")
+
+c(lambda_MB = attr(scores$`MB + StARS`, "lambda"),
+  aristas_MB = sum(attr(scores$`MB + StARS`, "red")) / 2,
+  lambda_glasso = attr(scores$`glasso + StARS`, "lambda"),
+  aristas_glasso = sum(attr(scores$`glasso + StARS`, "red")) / 2)
+```
+
+StARS con el umbral habitual (0.05) es conservador: la red binaria elegida tiene pocas aristas, con precisión alta y exhaustividad baja. Para el AUPR usamos la frecuencia de selección, que ordena también las aristas que quedaron fuera. Subir `umbral` a 0.1 da redes más densas.
+
+# Nivel 3: regresión y causalidad {#sec-causal}
+
+## GENIE3 con bosques aleatorios
+
+GENIE3 (Huynh-Thu et al., 2010) predice cada nodo a partir de los demás con un bosque aleatorio y usa la importancia de cada predictor como peso de la arista dirigida predictor → objetivo. Lo implementamos con `ranger`; la importancia se normaliza por objetivo, como en el original.
+
+```{r}
+#| label: genie3
+#' GENIE3 con ranger. W[i, j] = importancia de j para predecir i (j -> i),
+#' la misma convención que A.
+genie3_ranger <- function(Z, arboles = 500, semilla = 1) {
+  p <- ncol(Z); nm <- colnames(Z); df <- as.data.frame(Z)
+  W <- matrix(0, p, p, dimnames = list(nm, nm))
+  for (i in seq_len(p)) {
+    set.seed(semilla + i)
+    rf <- ranger(dependent.variable.name = nm[i], data = df, num.trees = arboles,
+                 importance = "impurity", mtry = floor(sqrt(p - 1)))
+    imp <- rf$variable.importance
+    W[i, names(imp)] <- imp / sum(imp)
+  }
+  W
+}
+
+W_genie3 <- genie3_ranger(Z)
+scores$GENIE3 <- pmax(W_genie3, t(W_genie3))   # versión no dirigida para comparar
+```
+
+::: callout-warning
+## La dirección de GENIE3 es impuesta, no inferida
+Sin una lista de reguladores candidatos, GENIE3 da dos pesos por par ($i \to j$ y $j \to i$) y su diferencia refleja la estructura de los árboles más que la causalidad. Lo comprobamos en @sec-direccion.
+:::
+
+## El algoritmo PC
+
+PC (Spirtes, Glymour y Scheines) parte del grafo completo, elimina la arista $i$–$j$ si encuentra un conjunto $S$ de vecinos que las hace condicionalmente independientes (orden de $|S|$ creciente) y luego orienta las **estructuras en v** ($i \to k \leftarrow j$ con $i$, $j$ no adyacentes y $k \notin S_{ij}$). Con datos observacionales sólo identifica la clase de equivalencia de Markov: el resto de aristas queda sin orientar.
+
+Lo implementamos con pruebas de Fisher sobre correlaciones parciales; el código de `pcalg` está en @sec-paquetes-completos.
+
+```{r}
+#| label: pc
+#' PC con pruebas gaussianas (Fisher z). Implementación didáctica: sin las
+#' reglas de Meek ni la versión "estable"; suficiente para p ~ 20.
+pc_simple <- function(Z, alfa = 0.01, orden_max = 3) {
+  n <- nrow(Z); p <- ncol(Z); C <- cor(Z); nm <- colnames(Z)
+  adj <- matrix(TRUE, p, p, dimnames = list(nm, nm)); diag(adj) <- FALSE
+  sepset <- matrix(list(), p, p)
+
+  p_ci <- function(i, j, S) {                     # p-valor de rho(i, j | S) = 0
+    P <- solve(C[c(i, j, S), c(i, j, S)])
+    r <- -P[1, 2] / sqrt(P[1, 1] * P[2, 2])
+    r <- max(min(r, 1 - 1e-7), -1 + 1e-7)
+    z <- 0.5 * log((1 + r) / (1 - r)) * sqrt(n - length(S) - 3)
+    2 * pnorm(-abs(z))
+  }
+
+  for (l in 0:orden_max) {                        # 1) esqueleto
+    for (i in seq_len(p)) for (j in seq_len(p)) {
+      if (i == j || !adj[i, j]) next
+      vec <- setdiff(which(adj[i, ]), j)
+      if (length(vec) < l) next
+      cand <- if (l == 0) list(integer(0)) else
+              if (length(vec) == l) list(vec) else combn(vec, l, simplify = FALSE)
+      for (S in cand) if (p_ci(i, j, S) > alfa) {
+        adj[i, j] <- adj[j, i] <- FALSE
+        sepset[[i, j]] <- sepset[[j, i]] <- S
+        break
+      }
+    }
+  }
+  # 2) estructuras en v. cpdag[a, b] = 1 y cpdag[b, a] = 1: a – b sin orientar;
+  #    sólo cpdag[a, b] = 1: a -> b.
+  cpdag <- adj * 1
+  for (k in seq_len(p)) {
+    vec <- which(adj[k, ])
+    if (length(vec) < 2) next
+    for (par in combn(vec, 2, simplify = FALSE)) {
+      i <- par[1]; j <- par[2]
+      if (!adj[i, j] && !(k %in% sepset[[i, j]])) { cpdag[k, i] <- 0; cpdag[k, j] <- 0 }
+    }
+  }
+  list(esqueleto = adj, cpdag = cpdag)
+}
+
+pc_res <- pc_simple(Z, alfa = 0.01)
+
+# PC da una red binaria: reportamos precisión y exhaustividad, no AUPR
+e <- pc_res$esqueleto[upper.tri(V_und)]; y <- V_und[upper.tri(V_und)]
+orient <- which(pc_res$cpdag == 1 & t(pc_res$cpdag) == 0, arr.ind = TRUE)  # a -> b
+pc_resumen <- c(aristas = sum(e), precision = mean(y[e]),
+                exhaustividad = sum(y & e) / sum(y),
+                orientadas = nrow(orient),
+                orientadas_bien = sum(A[cbind(orient[, 2], orient[, 1])] != 0))
+round(pc_resumen, 3)
+```
+
+# Nivel 4: inferencia dinámica {#sec-dinamica}
+
+## Lotka-Volterra generalizado por regresión
+
+Dividiendo entre $x_i$ y discretizando, gLV se vuelve lineal en los parámetros (Stein et al., 2013):
+
+$$
+\frac{\log x_i(t+\Delta t) - \log x_i(t)}{\Delta t} \approx \mu_i + \sum_j a_{ij}\, x_j(t),
+$$
+
+así que cada fila de $A$ se estima con una regresión de la tasa de cambio logarítmica contra las abundancias. Usamos lasso con $\lambda$ por validación cruzada. Hay un cuidado importante: **no usar intervalos que cruzan una perturbación**, porque ahí el cambio no lo produjo la dinámica.
+
+```{r}
+#| label: pares-consecutivos
+#' Pares (x(t), x(t + dt)) dentro de cada réplica, sin cruzar perturbaciones.
+pares_consecutivos <- function(datos, t_pert) {
+  sp <- setdiff(names(datos), c("replica", "tiempo"))
+  bloques <- lapply(split(datos, datos$replica), function(d) {
+    i  <- seq_len(nrow(d) - 1)
+    ok <- !vapply(i, function(k) any(t_pert > d$tiempo[k] & t_pert <= d$tiempo[k + 1]),
+                  logical(1))
+    list(X0 = as.matrix(d[i[ok], sp]), X1 = as.matrix(d[i[ok] + 1, sp]))
+  })
+  list(X0 = do.call(rbind, lapply(bloques, `[[`, "X0")),
+       X1 = do.call(rbind, lapply(bloques, `[[`, "X1")))
+}
+
+pc_ts <- pares_consecutivos(st$datos, st$t_pert)
+nrow(pc_ts$X0)
+```
+
+```{r}
+#| label: glv-lasso
+#' Estima A por lasso sobre d log x / dt. Ahat[i, j]: efecto de j sobre i.
+estimar_glv <- function(X0, X1, dt, semilla = 1) {
+  Y <- (log(X1) - log(X0)) / dt
+  p <- ncol(X0)
+  A_hat <- t(vapply(seq_len(p), function(i) {
+    set.seed(semilla + i)
+    cv <- cv.glmnet(X0, Y[, i], alpha = 1)
+    as.numeric(coef(cv, s = "lambda.min"))[-1]   # sin el intercepto (mu_i)
+  }, numeric(p)))
+  dimnames(A_hat) <- list(colnames(X0), colnames(X0))
+  A_hat
+}
+
+A_hat <- estimar_glv(pc_ts$X0, pc_ts$X1, st$dt)
+
+scores_dir <- list()
+scores_dir$`gLV (lasso)` <- A_hat * (1 - diag(p))   # quitamos la diagonal para evaluar
+
+detectadas <- V_dir & A_hat != 0
+c(signo_correcto = mean(sign(A_hat[detectadas]) == sign(A[detectadas])),
+  cor_magnitud   = cor(A_hat[V_dir], A[V_dir]))
+```
+
+::: callout-note
+## La diagonal sale sesgada
+La autolimitación estimada es más débil que el $-1$ verdadero: la aproximación por diferencias finitas con $\Delta t = 0.5$ es gruesa para tasas de orden 1, y el ruido de medición, al aparecer en el regresor, atenúa los coeficientes (dilución por regresión). MDSINE2 y los métodos de "gradiente suavizado" atacan precisamente esto.
+:::
+
+## Causalidad de Granger condicional (VAR)
+
+Un modelo autorregresivo vectorial de orden 1 sobre log-abundancias, $\log x_{t+1} = c + B \log x_t + e_t$, es la versión lineal de Granger: $j$ causa a $i$ en sentido de Granger si $b_{ij} \neq 0$. Ajustamos una regresión por especie (todas las réplicas juntas, sin cruzar perturbaciones) y usamos $-\log_{10} p$ de cada coeficiente como puntaje.
+
+```{r}
+#| label: granger-var
+L0 <- log(pc_ts$X0); L1 <- log(pc_ts$X1)
+P_granger <- t(vapply(seq_len(p), function(i) {
+  m <- summary(lm(L1[, i] ~ L0))
+  -log10(m$coefficients[-1, 4])             # p-valor de cada b_ij
+}, numeric(p)))
+dimnames(P_granger) <- list(especies, especies); diag(P_granger) <- 0
+scores_dir$`Granger (VAR)` <- P_granger
+```
+
+::: callout-tip
+Para un par de series largas (una sola réplica), `lmtest::grangertest(y ~ x, order = 1)` hace la prueba bivariada. La versión VAR que usamos es **condicional**: controla por todas las demás especies, lo que evita aristas indirectas igual que la correlación parcial lo hace en datos transversales.
+:::
+
+# Resultados {#sec-resultados}
+
+## Consenso ("sabiduría de las multitudes")
+
+Marbach et al. (2012) mostraron que promediar los **rangos** de varios métodos es más robusto que cualquiera de ellos. Combinamos un método de cada familia transversal:
+
+```{r}
+#| label: consenso
+#' Consenso por rango promedio. Mayor puntaje = mejor rango promedio.
+consenso_rangos <- function(lista) {
+  idx <- upper.tri(lista[[1]])
+  R <- sapply(lista, function(s) rank(abs(s[idx])))    # rango alto = puntaje alto
+  out <- matrix(0, nrow(lista[[1]]), ncol(lista[[1]]), dimnames = dimnames(lista[[1]]))
+  out[idx] <- rowMeans(R); out + t(out)
+}
+
+scores$Consenso <- consenso_rangos(scores[c("Spearman", "CLR", "Corr. parcial",
+                                            "glasso + StARS", "GENIE3")])
+```
+
+## Tabla comparativa
+
+```{r}
+#| label: tabla-resultados
+nivel <- c(Spearman = "1. Marginal", `IM (kNN)` = "1. Marginal",
+           ARACNE = "1. Marginal", CLR = "1. Marginal",
+           `Corr. parcial` = "2. Condicional", `MB + StARS` = "2. Condicional",
+           `glasso + StARS` = "2. Condicional", GENIE3 = "3. Predictiva",
+           Consenso = "Ensamble",
+           `gLV (lasso)` = "4. Dinámica", `Granger (VAR)` = "4. Dinámica")
+
+res_und <- t(sapply(scores, evaluar, verdad = V_und))
+res_dir <- t(sapply(scores_dir, evaluar, verdad = V_dir, dirigida = TRUE))
+
+resultados <- rbind(
+  data.frame(metodo = rownames(res_und), verdad = "No dirigida", res_und),
+  data.frame(metodo = rownames(res_dir), verdad = "Dirigida",    res_dir)
+) %>%
+  mutate(nivel = nivel[metodo], across(AUPR:P_k, ~ round(.x, 3))) %>%
+  select(metodo, nivel, verdad, AUPR, azar, cociente, P_k) %>%
+  arrange(verdad, desc(AUPR))
+rownames(resultados) <- NULL
+resultados
+```
+
+Algunas observaciones, que coinciden con la "lección transversal" del documento (sección 10):
+
+- **Spearman y GENIE3 son líneas base difíciles de superar.** En este régimen (interacciones débiles frente a la autolimitación) los efectos indirectos son de segundo orden y la correlación marginal refleja sobre todo las interacciones directas.
+- **El consenso no gana, pero tampoco pierde mucho.** Queda cerca del mejor método sin que tengamos que saber de antemano cuál es; ésa es su virtud según Marbach et al. (2012): robustez entre conjuntos de datos, no el primer lugar en uno.
+- **Los métodos condicionales no ganan** sobre datos composicionales: la covarianza clr es singular y la composicionalidad introduce dependencias que no están en $A$. Además, por construcción, recuperan aristas entre co-padres (@sec-simulacion). En @sec-composicion vemos que con abundancias absolutas la historia cambia.
+- **La información mutua es la más débil** con $n = 200$ y relaciones casi lineales.
+- **Los métodos dinámicos se evalúan contra una verdad más exigente** (dirigida, con 380 pares posibles en lugar de 190) y aun así logran un cociente sobre el azar comparable, **con dirección y signo**.
+
+::: callout-warning
+## No generalices a partir de una simulación
+Estos números dependen de la densidad, la fuerza de las interacciones, $n$ y la profundidad de secuenciación. El documento insiste (secciones 10 y 12) en que el desempeño en simulaciones no predice el desempeño en datos reales. El objetivo aquí es entender los mecanismos de error, no coronar un método. El ejercicio 1 propone repetir todo variando la fuerza de las interacciones.
+:::
+
+## Curvas precisión-exhaustividad
+
+```{r}
+#| label: curvas-pr
+#| fig-width: 9
+#| fig-height: 5
+metodos_pr <- c("Spearman", "CLR", "Corr. parcial", "glasso + StARS",
+                "GENIE3", "Consenso")
+cols_pr <- setNames(hcl.colors(length(metodos_pr), "Dark 3"), metodos_pr)
+
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 3, 1))
+plot(NA, xlim = c(0, 1), ylim = c(0, 1), xlab = "Exhaustividad", ylab = "Precisión",
+     main = "Métodos transversales (verdad no dirigida)")
+abline(h = mean(V_und[upper.tri(V_und)]), lty = 2, col = "grey50")
+for (m in metodos_pr) with(curva_pr(scores[[m]], V_und),
+                           lines(exhaustividad, precision, col = cols_pr[m], lwd = 2))
+legend("topright", legend = metodos_pr, col = cols_pr, lwd = 2, bty = "n", cex = 0.8)
+
+plot(NA, xlim = c(0, 1), ylim = c(0, 1), xlab = "Exhaustividad", ylab = "Precisión",
+     main = "Métodos dinámicos (verdad dirigida)")
+abline(h = mean(V_dir[row(V_dir) != col(V_dir)]), lty = 2, col = "grey50")
+cols_d <- c(`gLV (lasso)` = "#1B9E77", `Granger (VAR)` = "#D95F02")
+for (m in names(scores_dir)) with(curva_pr(scores_dir[[m]], V_dir, dirigida = TRUE),
+                                  lines(exhaustividad, precision, col = cols_d[m], lwd = 2))
+legend("topright", legend = names(cols_d), col = cols_d, lwd = 2, bty = "n", cex = 0.8)
+par(op)
+```
+
+La línea punteada es el azar (la densidad de la red).
+
+## ¿Y si tuviéramos abundancias absolutas? {#sec-composicion}
+
+Repetimos tres métodos sobre $\log$ de las abundancias **absolutas** (sin secuenciación ni clr). La diferencia es el costo de la composicionalidad (sección 6 del documento).
+
+```{r}
+#| label: composicion
+Za <- log(tr$absolutas)
+sp_a <- cor(Za, method = "spearman"); diag(sp_a) <- 0
+pc_a <- matrix(pcor.shrink(Za, verbose = FALSE), p, p); diag(pc_a) <- 0
+gl_a <- modelo_grafico_stars(Za, "glasso")
+
+comp <- rbind(
+  Spearman        = c(clr = evaluar(scores$Spearman, V_und)[["AUPR"]],
+                      absolutas = evaluar(sp_a, V_und)[["AUPR"]]),
+  `Corr. parcial` = c(evaluar(scores$`Corr. parcial`, V_und)[["AUPR"]],
+                      evaluar(pc_a, V_und)[["AUPR"]]),
+  `glasso + StARS` = c(evaluar(scores$`glasso + StARS`, V_und)[["AUPR"]],
+                       evaluar(gl_a, V_und)[["AUPR"]]))
+round(comp, 3)
+```
+
+Con datos absolutos los métodos condicionales recuperan terreno: parte de su desventaja venía de la composición, no del método.
+
+# Visualizar lo que acierta y lo que falla {#sec-visualizar}
+
+Una tabla de AUPR resume, pero no explica. Para entender **qué** errores comete cada método dibujamos, sobre el layout fijo de la red verdadera, las $k$ aristas mejor puntuadas de cada método ($k$ = número de aristas verdaderas), clasificadas en:
+
+- **Verdadera** (azul): existe en la red real.
+- **A dos pasos** (naranja, punteada): los nodos están a distancia 2 en la red real. Es el error típico de los métodos marginales (efecto indirecto $A \to B \to C$) y de los condicionales (co-padres).
+- **Lejana** (rojo, punteada): distancia ≥ 3. Errores que no explica la estructura de la red: ruido o composicionalidad.
+- **No detectada** (gris claro): arista verdadera que el método no puso entre sus $k$ primeras.
+
+```{r}
+#| label: funcion-comparacion
+colores_estado <- c(Verdadera = "#2C7BB6", `A dos pasos` = "#FDAE61",
+                    Lejana = "#D7191C", `No detectada` = "rgba(160,160,160,0.45)")
+
+#' Dibuja las top-k aristas de un método sobre la red verdadera.
+vis_comparacion <- function(score, metodo, dirigida = FALSE,
+                            verdad = if (dirigida) V_dir else V_und) {
+  top <- top_aristas(score, metodo, k = if (dirigida) sum(V_dir) else sum(V_und) / 2,
+                     dirigida = dirigida)
+
+  # Aristas verdaderas no detectadas
+  idx_v <- which(if (dirigida) verdad else verdad & upper.tri(verdad), arr.ind = TRUE)
+  verd <- data.frame(from = especies[idx_v[, "col"]], to = especies[idx_v[, "row"]])
+  clave <- function(a, b) if (dirigida) paste(a, b) else paste(pmin(a, b), pmax(a, b))
+  fn <- verd[!clave(verd$from, verd$to) %in% clave(top$from, top$to), ]
+
+  aristas <- bind_rows(
+    top %>% transmute(from, to, estado = as.character(estado), score),
+    fn  %>% mutate(estado = "No detectada", score = NA_real_)
+  ) %>%
+    mutate(color  = colores_estado[estado],
+           dashes = estado %in% c("A dos pasos", "Lejana"),
+           width  = ifelse(estado == "No detectada", 1.5, 3),
+           arrows = if (dirigida) "to" else "",
+           title  = ifelse(is.na(score), paste0(from, " – ", to, "<br>No detectada"),
+                           sprintf("%s – %s<br>%s<br>puntaje = %.3g",
+                                   from, to, estado, score)))
+
+  prec <- mean(top$estado == "Verdadera")
+  leyenda <- data.frame(label = names(colores_estado),
+                        color = c("#2C7BB6", "#FDAE61", "#D7191C", "#BBBBBB"),
+                        dashes = c(FALSE, TRUE, TRUE, FALSE))
+
+  visNetwork(nodos_base, aristas, width = "100%", height = "520px",
+             main = metodo,
+             submain = sprintf("Precisión en las %d primeras: %.2f",
+                               nrow(top), prec)) %>%
+    visNodes(shape = "dot", size = 16) %>%
+    visEdges(smooth = FALSE) %>%
+    visPhysics(enabled = FALSE) %>%
+    visLegend(useGroups = FALSE, addEdges = leyenda, position = "right",
+              width = 0.18) %>%
+    visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+}
+```
+
+::: {.panel-tabset}
+
+## Spearman
+
+```{r}
+#| label: vis-spearman
+vis_comparacion(scores$Spearman, "Spearman (marginal)")
+```
+
+## ARACNE
+
+```{r}
+#| label: vis-aracne
+vis_comparacion(scores$ARACNE, "ARACNE (marginal con poda)")
+```
+
+## glasso + StARS
+
+```{r}
+#| label: vis-glasso
+vis_comparacion(scores$`glasso + StARS`, "glasso + StARS (condicional)")
+```
+
+## GENIE3
+
+```{r}
+#| label: vis-genie3
+vis_comparacion(scores$GENIE3, "GENIE3 (predictiva)")
+```
+
+## Consenso
+
+```{r}
+#| label: vis-consenso
+vis_comparacion(scores$Consenso, "Consenso de rangos")
+```
+
+## gLV (dirigida)
+
+```{r}
+#| label: vis-glv
+vis_comparacion(scores_dir$`gLV (lasso)`, "gLV por lasso (dinámica, dirigida)",
+                dirigida = TRUE)
+```
+
+:::
+
+::: callout-tip
+## Redes dentro de pestañas
+Los widgets de una pestaña oculta se dibujan con ancho cero en algunos navegadores. Si una red aparece vacía al cambiar de pestaña, haz clic sobre ella o cambia el tamaño de la ventana; vis.js se redimensiona solo. Por eso fijamos coordenadas y desactivamos la física: el dibujo no depende de una simulación que pudo correr "a ciegas".
+:::
+
+## La red dinámica: dirección y signo
+
+La ventaja del nivel 4 es que la arista tiene **dirección y signo**. Comparamos la red verdadera con la estimada por gLV, con la misma codificación (verde/rojo = signo, grosor = magnitud) y coordenadas.
+
+```{r}
+#| label: glv-signo
+aristas_glv <- which(A_hat != 0 & row(A_hat) != col(A_hat), arr.ind = TRUE) %>%
+  as.data.frame() %>%
+  transmute(from = especies[col], to = especies[row],
+            a_hat = A_hat[cbind(row, col)],
+            real = A[cbind(row, col)] != 0,
+            color = ifelse(a_hat > 0, "#2E7D32", "#C62828"),
+            width = 1 + 8 * abs(a_hat),
+            dashes = !real,                                # punteada = falsa
+            title = sprintf("%s → %s<br>â = %.2f (a real = %.2f)",
+                            from, to, a_hat, A[cbind(row, col)]))
+```
+
+::: {.panel-tabset}
+
+## Verdadera
+
+```{r}
+#| label: glv-verdadera
+visNetwork(nodos_base, aristas_verdad, width = "100%", height = "520px",
+           main = "Matriz A verdadera") %>%
+  visNodes(shape = "dot", size = 16) %>%
+  visEdges(arrows = "to", smooth = list(enabled = TRUE, type = "curvedCW", roundness = 0.1)) %>%
+  visPhysics(enabled = FALSE) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+## Estimada (gLV)
+
+```{r}
+#| label: glv-estimada
+visNetwork(nodos_base, aristas_glv, width = "100%", height = "520px",
+           main = "Matriz A estimada por lasso",
+           submain = "Punteadas: aristas que no existen en A") %>%
+  visNodes(shape = "dot", size = 16) %>%
+  visEdges(arrows = "to", smooth = list(enabled = TRUE, type = "curvedCW", roundness = 0.1)) %>%
+  visPhysics(enabled = FALSE) %>%
+  visOptions(highlightNearest = TRUE, clickToUse = TRUE)
+```
+
+:::
+
+## ¿Infieren dirección los métodos transversales? {#sec-direccion}
+
+GENIE3 produce pesos dirigidos y PC orienta algunas aristas. ¿Aciertan la dirección? Para las aristas verdaderas **no recíprocas** ($j \to i$ sin $i \to j$) comparamos el peso en la dirección correcta con el de la contraria. Un método sólo "decide" cuando los dos pesos difieren; con lasso, muchas veces ambos son cero.
+
+```{r}
+#| label: direccion
+unidir <- V_dir & !t(V_dir)                        # j -> i sin i -> j
+
+#' Entre las aristas verdaderas no recíprocas: cuántas decide el método
+#' (pesos distintos en ambos sentidos) y qué fracción de ésas orienta bien.
+direccion <- function(W) {
+  d <- abs(W[unidir]); r <- abs(t(W)[unidir]); dec <- d != r
+  c(no_reciprocas = sum(unidir), decididas = sum(dec), correctas = mean(d[dec] > r[dec]))
+}
+
+round(rbind(GENIE3          = direccion(W_genie3),
+            `Granger (VAR)` = direccion(P_granger),
+            `gLV (lasso)`   = direccion(A_hat),
+            PC = c(sum(unidir), pc_resumen[["orientadas"]],
+                   pc_resumen[["orientadas_bien"]] / max(1, pc_resumen[["orientadas"]]))), 2)
+```
+
+Con datos transversales, GENIE3 decide todas las aristas pero acierta la dirección casi al azar, como advierte el documento (sección 7): su dirección es un artefacto. PC orienta muy pocas (sólo las que forman estructuras en v), con acierto moderado. gLV, con series de tiempo y perturbaciones, deja sin decidir muchas aristas (lasso pone ambos sentidos en cero), pero **las que decide las orienta casi siempre bien**. Granger queda en medio: el modelo VAR sobre logaritmos no es la forma funcional de gLV.
+
+## Tipos de error por método: Sankey
+
+Un Sankey resume la tabla de errores de todos los métodos a la vez: el ancho de cada banda es el número de aristas, entre las $k$ primeras de cada método, que caen en cada categoría.
+
+```{r}
+#| label: sankey-errores
+metodos_s <- c("Spearman", "ARACNE", "Corr. parcial", "glasso + StARS",
+               "GENIE3", "Consenso")
+tabla_err <- bind_rows(lapply(metodos_s, function(m) top_aristas(scores[[m]], m))) %>%
+  count(metodo, estado, name = "value")
+
+nodos_s <- data.frame(name = c(metodos_s, levels(tabla_err$estado)))
+nodos_s$grupo <- ifelse(nodos_s$name %in% metodos_s, "Método", nodos_s$name)
+links_s <- tabla_err %>%
+  mutate(source = match(metodo, nodos_s$name) - 1L,
+         target = match(as.character(estado), nodos_s$name) - 1L,
+         grupo = as.character(estado)) %>%
+  as.data.frame()
+
+escala_d3 <- function(paleta) {
+  JS(sprintf("d3.scaleOrdinal().domain(%s).range(%s);",
+             jsonlite::toJSON(names(paleta)), jsonlite::toJSON(unname(paleta))))
+}
+
+sankeyNetwork(Links = links_s, Nodes = nodos_s,
+              Source = "source", Target = "target", Value = "value",
+              NodeID = "name", NodeGroup = "grupo", LinkGroup = "grupo",
+              colourScale = escala_d3(c(Método = "#4C72B0", Verdadera = "#2C7BB6",
+                                        `A dos pasos` = "#FDAE61", Lejana = "#D7191C")),
+              units = "aristas", fontSize = 13, nodeWidth = 18,
+              height = 420, width = "100%")
+```
+
+## ¿Qué tanto coinciden los métodos?
+
+El documento señala (sección 6) que distintos métodos sobre los mismos datos producen redes con poca superposición. Medimos la similitud de Jaccard entre los conjuntos de $k$ aristas principales:
+
+```{r}
+#| label: jaccard
+#| fig-width: 7
+#| fig-height: 6
+metodos_j <- names(scores)
+conjuntos <- lapply(metodos_j, function(m) {
+  t <- top_aristas(scores[[m]], m); paste(pmin(t$from, t$to), pmax(t$from, t$to))
+})
+names(conjuntos) <- metodos_j
+J <- outer(seq_along(conjuntos), seq_along(conjuntos), Vectorize(function(a, b)
+  length(intersect(conjuntos[[a]], conjuntos[[b]])) /
+  length(union(conjuntos[[a]], conjuntos[[b]]))))
+dimnames(J) <- list(metodos_j, metodos_j)
+
+heatmap(J, symm = TRUE, col = hcl.colors(30, "YlGnBu", rev = TRUE),
+        margins = c(9, 9), main = "Similitud de Jaccard entre métodos")
+```
+
+La misma información como **red de métodos** (networkD3): dos métodos se unen si comparten más del 40 % de sus aristas principales; el color indica el nivel de la jerarquía.
+
+```{r}
+#| label: red-metodos
+nodos_m <- data.frame(name = metodos_j, nivel = nivel[metodos_j],
+                      aupr = res_und[metodos_j, "AUPR"])
+links_m <- which(J > 0.4 & upper.tri(J), arr.ind = TRUE) %>%
+  as.data.frame() %>%
+  transmute(source = row - 1L, target = col - 1L, value = J[cbind(row, col)])
+
+fn_m <- forceNetwork(Links = links_m, Nodes = nodos_m,
+                     Source = "source", Target = "target", Value = "value",
+                     NodeID = "name", Group = "nivel", Nodesize = "aupr",
+                     radiusCalculation = JS("d.nodesize * 25 + 4"),
+                     linkWidth = JS("function(d) { return 10 * (d.value - 0.35); }"),
+                     colourScale = escala_d3(c(`1. Marginal` = "#E69F00",
+                                               `2. Condicional` = "#56B4E9",
+                                               `3. Predictiva` = "#009E73",
+                                               Ensamble = "#CC79A7")),
+                     charge = -400, linkDistance = 120, opacityNoHover = 1,
+                     fontSize = 14, legend = TRUE, zoom = TRUE, opacity = 0.95,
+                     height = 450, width = "100%")
+fn_m$x$nodes$tooltip <- sprintf("%s\n%s\nAUPR = %.2f", nodos_m$name,
+                                nodos_m$nivel, nodos_m$aupr)
+htmlwidgets::onRender(fn_m, '
+  function(el, x) {
+    d3.select(el).selectAll(".node").append("title")
+      .text(function(d) { return d.tooltip; });
+  }')
+```
+
+El tamaño del nodo es proporcional al AUPR.
+
+## ¿Son estables los *hubs*?
+
+Un error frecuente (sección 14 del documento) es interpretar los nodos más conectados como "especies clave" sin evaluar su estabilidad. Comparamos el grado de cada especie en la red de $k$ aristas de cada método con su grado verdadero:
+
+```{r}
+#| label: hubs
+grados <- sapply(metodos_j, function(m) {
+  t <- top_aristas(scores[[m]], m)
+  table(factor(c(t$from, t$to), levels = especies))
+})
+top3 <- function(v) paste(names(sort(v, decreasing = TRUE))[1:3], collapse = ", ")
+
+data.frame(
+  metodo = c("Verdad", metodos_j),
+  cor_grado_con_verdad = round(c(1, apply(grados, 2, cor, y = nodos_base$grado_verdadero,
+                                          method = "spearman")), 2),
+  top3_hubs = c(top3(setNames(nodos_base$grado_verdadero, especies)),
+                apply(grados, 2, top3))
+)
+```
+
+# Exportar la red de consenso a Gephi y Cytoscape {#sec-exportar}
+
+La red que reportaríamos en un artículo es la de **aristas robustas**: las que aparecen entre las primeras de varios métodos. La construimos con su evidencia como atributos y la exportamos como en el capítulo anterior.
+
+```{r}
+#| label: red-consenso
+metodos_votan <- c("Spearman", "CLR", "Corr. parcial", "glasso + StARS", "GENIE3")
+votos <- bind_rows(lapply(metodos_votan, function(m) top_aristas(scores[[m]], m))) %>%
+  mutate(par = paste(pmin(from, to), pmax(from, to), sep = "--")) %>%
+  group_by(par) %>%
+  summarise(n_metodos = n(), metodos = paste(metodo, collapse = "; "),
+            .groups = "drop") %>%
+  filter(n_metodos >= 3) %>%                         # al menos 3 de 5 métodos
+  tidyr::separate(par, c("from", "to"), sep = "--") %>%
+  mutate(rho_spearman = scores$Spearman[cbind(from, to)],
+         signo = ifelse(rho_spearman > 0, "positiva", "negativa"),
+         weight = abs(rho_spearman),
+         verdadera = V_und[cbind(from, to)],
+         distancia_real = dist_verdad[cbind(from, to)])
+
+g_consenso <- graph_from_data_frame(
+  votos, directed = FALSE,
+  vertices = nodos_base %>% select(name = id, grado_verdadero, x, y))
+V(g_consenso)$label <- V(g_consenso)$name
+V(g_consenso)$grado_consenso <- degree(g_consenso)
+
+c(aristas = ecount(g_consenso), precision = mean(E(g_consenso)$verdadera),
+  exhaustividad = sum(E(g_consenso)$verdadera) / (sum(V_und) / 2))
+```
+
+```{r}
+#| label: exportar
+write_graph(g_consenso, file.path(dir_salida, "red_consenso.graphml"),
+            format = "graphml")
+
+# CSV listos para "Import Spreadsheet" de Gephi y "Import Network from File" de Cytoscape
+readr::write_csv(igraph::as_data_frame(g_consenso, "vertices") %>%
+                   rename(Id = name, Label = label) %>% relocate(Id, Label),
+                 file.path(dir_salida, "red_consenso_nodos.csv"))
+readr::write_csv(igraph::as_data_frame(g_consenso, "edges") %>%
+                   rename(Source = from, Target = to, Weight = weight) %>%
+                   mutate(Type = "Undirected") %>% relocate(Source, Target, Type),
+                 file.path(dir_salida, "red_consenso_aristas.csv"))
+list.files(dir_salida, pattern = "consenso")
+```
+
+En Gephi: *File → Open* `red_consenso.graphml`, *Appearance → Edges → Partition* por `verdadera` o por `n_metodos`, y *ForceAtlas2* con *Edge Weight Influence* = 1 (el peso ya es $|\rho|$, nunca negativo). En Cytoscape, con RCy3 y Cytoscape abierto:
+
+```{r}
+#| label: cytoscape
+#| eval: false
+library(RCy3)
+suid <- createNetworkFromIgraph(g_consenso, title = "Consenso de inferencia",
+                                collection = "Capítulo inferencia")
+setEdgeLineWidthMapping("n_metodos", table.column.values = c(3, 5),
+                        widths = c(2, 8), mapping.type = "c")
+setEdgeColorMapping("signo", c("positiva", "negativa"), c("#2E7D32", "#C62828"),
+                    mapping.type = "d")
+setEdgeLineStyleMapping("verdadera", c("TRUE", "FALSE"), c("SOLID", "EQUAL_DASH"))
+layoutNetwork("force-directed edgeAttribute=weight")
+```
+
+# Con los paquetes completos {#sec-paquetes-completos}
+
+Estos bloques no se evalúan. Reproducen con los paquetes especializados lo que hicimos a mano; los nombres de argumentos siguen la documentación de cada paquete, pero no se probaron en este documento.
+
+```{r}
+#| label: paquetes-completos
+#| eval: false
+## SPIEC-EASI (github.com/zdk123/SpiecEasi): espera conteos, aplica clr internamente
+library(SpiecEasi)
+se <- spiec.easi(tr$conteos, method = "mb", lambda.min.ratio = 1e-2, nlambda = 20,
+                 pulsar.params = list(rep.num = 50))
+red_se <- as.matrix(getRefit(se))
+estab  <- as.matrix(getOptMerge(se))          # equivalente a nuestro puntaje
+sparcc_res <- sparcc(tr$conteos)              # SparCC: $Cor
+
+## NetCoMi: construcción, análisis y comparación en un solo marco
+library(NetCoMi)
+net <- netConstruct(tr$conteos, measure = "spieceasi",
+                    measurePar = list(method = "mb", nlambda = 20,
+                                      pulsar.params = list(rep.num = 20)),
+                    sparsMethod = "none", verbose = 2, seed = 1)
+props <- netAnalyze(net, clustMethod = "cluster_fast_greedy", hubPar = "eigenvector")
+
+## pcalg: PC con reglas de Meek completas
+library(pcalg)
+pc_fit <- pc(suffStat = list(C = cor(Z), n = nrow(Z)), indepTest = gaussCItest,
+             alpha = 0.01, labels = colnames(Z))
+
+## GENIE3 (Bioconductor): genes en filas; matriz reguladores x objetivos
+library(GENIE3)
+W_bioc <- GENIE3(t(Z), nTrees = 500)
+
+## minet: ARACNE, CLR, MRNET con varios estimadores de IM
+library(minet)
+red_mrnet <- minet(Z, method = "mrnet", estimator = "spearman")
+
+## rEDM: mapeo convergente cruzado (CCM) en una serie larga
+library(rEDM)
+ccm_out <- CCM(dataFrame = d1, E = 3, columns = "S01", target = "S02",
+               libSizes = "20 60 20", sample = 50)
+```
+
+# Guía práctica {#sec-guia}
+
+El flujo que siguió este capítulo es el que propone la sección 14 del documento, aplicado:
+
+1. **Definir el nivel de arista antes de elegir método.** Con datos transversales, la red es de asociación (niveles 1–2) y así debe reportarse; con series de tiempo y perturbaciones se puede hablar de interacciones (nivel 4).
+2. **Aplicar al menos dos familias distintas más una línea base** (aquí: Spearman).
+3. **Elegir parámetros por estabilidad** (StARS), no por cómo se ve la red.
+4. **Reportar las aristas robustas** (consenso) y la evidencia de cada una como atributo.
+5. **Visualizar los errores, no sólo la red**: con un layout fijo, las aristas "a dos pasos" y las "lejanas" cuentan historias distintas (efectos indirectos frente a artefactos).
+6. **Desconfiar de los *hubs*** sin evaluar su estabilidad entre métodos.
+
+# Ejercicios {#sec-ejercicios}
+
+1. **Fuerza de las interacciones.** Repite el capítulo con `simular_A(p, fuerza = 0.7)`. ¿Empeora más Spearman o glasso? Relaciónalo con la magnitud de los efectos indirectos en $A^{-1}$ (serie de Neumann: $-A^{-1} = I + N + N^2 + \dots$ si $A = -(I - N)$).
+2. **Tamaño de muestra.** Varía $n$ entre 50 y 500 y grafica el AUPR de cada método. ¿Desde qué $n$ la información mutua deja de ser la peor?
+3. **Ceros.** Reduce la profundidad de secuenciación a 500–1000 lecturas para que aparezcan ceros. ¿Cómo cambia el resultado con pseudoconteos 0.5 frente a 1?
+4. **Co-padres.** Calcula $A^\top A$ y clasifica las aristas "a dos pasos" de glasso en dos tipos: entre co-padres (ambos afectan a una misma especie) y cadenas ($i \to k \to j$). ¿Cuál domina?
+5. **Diseño dinámico.** Repite la inferencia gLV con una sola réplica, sin perturbaciones, y con $\Delta t = 1$. ¿Qué factor de diseño importa más?
+6. **Visualización.** Agrega a `vis_comparacion()` un `selectedBy` por estado y un *tooltip* con el valor real de $a_{ij}$ en las aristas verdaderas.
+
+# Referencias {#sec-referencias}
+
+Las referencias completas están en el documento *Métodos de inferencia de redes biológicas: un panorama crítico*. Las usadas directamente en este capítulo:
+
+- Friedman J., Hastie T., Tibshirani R. (2008). Sparse inverse covariance estimation with the graphical lasso. *Biostatistics* 9:432–441.
+- Huynh-Thu V.A. et al. (2010). Inferring regulatory networks from expression data using tree-based methods. *PLoS ONE* 5:e12776.
+- Kraskov A., Stögbauer H., Grassberger P. (2004). Estimating mutual information. *Phys. Rev. E* 69:066138.
+- Kurtz Z.D. et al. (2015). Sparse and compositionally robust inference of microbial ecological networks. *PLoS Comput. Biol.* 11:e1004226.
+- Liu H., Roeder K., Wasserman L. (2010). Stability approach to regularization selection (StARS). *NeurIPS* 23.
+- Marbach D. et al. (2012). Wisdom of crowds for robust gene network inference. *Nat. Methods* 9:796–804.
+- Margolin A.A. et al. (2006). ARACNE. *BMC Bioinformatics* 7(Suppl 1):S7.
+- Meinshausen N., Bühlmann P. (2006). High-dimensional graphs and variable selection with the Lasso. *Ann. Stat.* 34:1436–1462.
+- Röttjers L., Faust K. (2018). From hairballs to hypotheses – biological insights from microbial networks. *FEMS Microbiol. Rev.* 42:761–780.
+- Schäfer J., Strimmer K. (2005). A shrinkage approach to large-scale covariance matrix estimation. *Stat. Appl. Genet. Mol. Biol.* 4:32.
+- Spirtes P., Glymour C., Scheines R. (2000). *Causation, Prediction, and Search*, 2.ª ed. MIT Press.
+- Stein R.R. et al. (2013). Ecological modeling from time-series inference: insight into dynamics and stability of intestinal microbiota. *PLoS Comput. Biol.* 9:e1003388.
