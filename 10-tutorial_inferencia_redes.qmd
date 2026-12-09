@@ -5,16 +5,17 @@ En los capítulos anteriores la red era un dato: una tabla de aristas que había
 Este capítulo sigue el documento *Métodos de inferencia de redes biológicas: un panorama crítico*, y su pregunta central: no qué método es mejor, sino **qué significa una arista** en cada uno. Hay cuatro niveles:
 
 | Nivel | Significado de la arista | Ejemplos en este capítulo | Datos que exige |
-|-------|--------------------------|----------------------------|-----------------|
-| 1. Marginal | Las dos variables covarían | Spearman, información mutua (ARACNE, CLR) | Transversales |
-| 2. Condicional | Covarían aun controlando por todas las demás | Correlación parcial por contracción, selección de vecindarios y *graphical lasso* con StARS | Transversales |
-| 3. Predictiva / causal | Una predice a la otra; dirección bajo supuestos | GENIE3 (bosques aleatorios), algoritmo PC | Transversales (± intervenciones) |
-| 4. Dinámica | Una aparece en la ecuación de cambio de la otra | Lotka-Volterra generalizado (gLV) por regresión, Granger/VAR | Series de tiempo con perturbaciones |
+|----|----|----|----|
+| 1\. Marginal | Las dos variables covarían | Spearman, información mutua (ARACNE, CLR) | Transversales |
+| 2\. Condicional | Covarían aun controlando por todas las demás | Correlación parcial por contracción, selección de vecindarios y *graphical lasso* con StARS | Transversales |
+| 3\. Predictiva / causal | Una predice a la otra; dirección bajo supuestos | GENIE3 (bosques aleatorios), algoritmo PC | Transversales (± intervenciones) |
+| 4\. Dinámica | Una aparece en la ecuación de cambio de la otra | Lotka-Volterra generalizado (gLV) por regresión, Granger/VAR | Series de tiempo con perturbaciones |
 
 La estrategia del capítulo es la que permite aprender algo de los métodos: **simular una comunidad con una red de interacción conocida**, generar los datos que veríamos en un estudio real, inferir la red con cada método y compararla con la verdad. Así podemos medir el desempeño y, sobre todo, **ver** los errores: qué aristas falsas aparecen y por qué.
 
 ::: callout-note
 ## Relación con los capítulos anteriores
+
 Usaremos lo aprendido sobre visNetwork (comparaciones con coordenadas fijas, colores por categoría), networkD3 (Sankey y redes de fuerzas) y la exportación a Gephi y Cytoscape. La simulación de microbioma de los capítulos anteriores era estadística (factores latentes); aquí la sustituimos por una **dinámica ecológica** (gLV) para que la red verdadera tenga un significado mecanístico.
 :::
 
@@ -139,6 +140,7 @@ visNetwork(nodos_base, aristas_verdad, width = "100%", height = "550px",
 
 ::: callout-tip
 ## Por qué `as_undirected()` y no `as.undirected()`
+
 En igraph ≥ 2.0 las funciones con punto están deprecadas. Si usas igraph 1.x y `as_undirected()` no existe, sustitúyela por `as.undirected()`.
 :::
 
@@ -185,6 +187,7 @@ n <- nrow(Z)
 
 ::: callout-important
 ## ¿Qué relación hay entre los datos y $A$?
+
 Como $x^* = -A^{-1}\mu$, la covarianza de las abundancias absolutas es $A^{-1} D A^{-\top}$ (con $D$ la covarianza de $\mu$), y su **precisión** es $A^{\top} D^{-1} A$. La entrada $(i,j)$ de la precisión es distinta de cero si $i$ y $j$ interactúan **o si ambas afectan a una tercera especie** $k$ (los "co-padres" de $k$). Por eso, aun en el caso ideal, un método condicional recupera el esqueleto de $A$ **más** algunas aristas entre co-padres. Esto ilustra la sección 2 del documento: bajar un nivel en la jerarquía elimina falsos positivos, pero cada nivel tiene sus propios supuestos.
 :::
 
@@ -395,6 +398,7 @@ scores$GENIE3 <- pmax(W_genie3, t(W_genie3))   # versión no dirigida para compa
 
 ::: callout-warning
 ## La dirección de GENIE3 es impuesta, no inferida
+
 Sin una lista de reguladores candidatos, GENIE3 da dos pesos por par ($i \to j$ y $j \to i$) y su diferencia refleja la estructura de los árboles más que la causalidad. Lo comprobamos en @sec-direccion.
 :::
 
@@ -519,6 +523,7 @@ c(signo_correcto = mean(sign(A_hat[detectadas]) == sign(A[detectadas])),
 
 ::: callout-note
 ## La diagonal sale sesgada
+
 La autolimitación estimada es más débil que el $-1$ verdadero: la aproximación por diferencias finitas con $\Delta t = 0.5$ es gruesa para tasas de orden 1, y el ruido de medición, al aparecer en el regresor, atenúa los coeficientes (dilución por regresión). MDSINE2 y los métodos de "gradiente suavizado" atacan precisamente esto.
 :::
 
@@ -596,6 +601,7 @@ Algunas observaciones, que coinciden con la "lección transversal" del documento
 
 ::: callout-warning
 ## No generalices a partir de una simulación
+
 Estos números dependen de la densidad, la fuerza de las interacciones, $n$ y la profundidad de secuenciación. El documento insiste (secciones 10 y 12) en que el desempeño en simulaciones no predice el desempeño en datos reales. El objetivo aquí es entender los mecanismos de error, no coronar un método. El ejercicio 1 propone repetir todo variando la fuerza de las interacciones.
 :::
 
@@ -708,8 +714,7 @@ vis_comparacion <- function(score, metodo, dirigida = FALSE,
 }
 ```
 
-::: {.panel-tabset}
-
+::: panel-tabset
 ## Spearman
 
 ```{r}
@@ -752,11 +757,11 @@ vis_comparacion(scores$Consenso, "Consenso de rangos")
 vis_comparacion(scores_dir$`gLV (lasso)`, "gLV por lasso (dinámica, dirigida)",
                 dirigida = TRUE)
 ```
-
 :::
 
 ::: callout-tip
 ## Redes dentro de pestañas
+
 Los widgets de una pestaña oculta se dibujan con ancho cero en algunos navegadores. Si una red aparece vacía al cambiar de pestaña, haz clic sobre ella o cambia el tamaño de la ventana; vis.js se redimensiona solo. Por eso fijamos coordenadas y desactivamos la física: el dibujo no depende de una simulación que pudo correr "a ciegas".
 :::
 
@@ -778,8 +783,7 @@ aristas_glv <- which(A_hat != 0 & row(A_hat) != col(A_hat), arr.ind = TRUE) %>%
                             from, to, a_hat, A[cbind(row, col)]))
 ```
 
-::: {.panel-tabset}
-
+::: panel-tabset
 ## Verdadera
 
 ```{r}
@@ -804,7 +808,6 @@ visNetwork(nodos_base, aristas_glv, width = "100%", height = "520px",
   visPhysics(enabled = FALSE) %>%
   visOptions(highlightNearest = TRUE, clickToUse = TRUE)
 ```
-
 :::
 
 ## ¿Infieren dirección los métodos transversales? {#sec-direccion}
@@ -1048,21 +1051,21 @@ ccm_out <- CCM(dataFrame = d1, E = 3, columns = "S01", target = "S02",
 
 El flujo que siguió este capítulo es el que propone la sección 14 del documento, aplicado:
 
-1. **Definir el nivel de arista antes de elegir método.** Con datos transversales, la red es de asociación (niveles 1–2) y así debe reportarse; con series de tiempo y perturbaciones se puede hablar de interacciones (nivel 4).
-2. **Aplicar al menos dos familias distintas más una línea base** (aquí: Spearman).
-3. **Elegir parámetros por estabilidad** (StARS), no por cómo se ve la red.
-4. **Reportar las aristas robustas** (consenso) y la evidencia de cada una como atributo.
-5. **Visualizar los errores, no sólo la red**: con un layout fijo, las aristas "a dos pasos" y las "lejanas" cuentan historias distintas (efectos indirectos frente a artefactos).
-6. **Desconfiar de los *hubs*** sin evaluar su estabilidad entre métodos.
+1.  **Definir el nivel de arista antes de elegir método.** Con datos transversales, la red es de asociación (niveles 1–2) y así debe reportarse; con series de tiempo y perturbaciones se puede hablar de interacciones (nivel 4).
+2.  **Aplicar al menos dos familias distintas más una línea base** (aquí: Spearman).
+3.  **Elegir parámetros por estabilidad** (StARS), no por cómo se ve la red.
+4.  **Reportar las aristas robustas** (consenso) y la evidencia de cada una como atributo.
+5.  **Visualizar los errores, no sólo la red**: con un layout fijo, las aristas "a dos pasos" y las "lejanas" cuentan historias distintas (efectos indirectos frente a artefactos).
+6.  **Desconfiar de los *hubs*** sin evaluar su estabilidad entre métodos.
 
 # Ejercicios {#sec-ejercicios}
 
-1. **Fuerza de las interacciones.** Repite el capítulo con `simular_A(p, fuerza = 0.7)`. ¿Empeora más Spearman o glasso? Relaciónalo con la magnitud de los efectos indirectos en $A^{-1}$ (serie de Neumann: $-A^{-1} = I + N + N^2 + \dots$ si $A = -(I - N)$).
-2. **Tamaño de muestra.** Varía $n$ entre 50 y 500 y grafica el AUPR de cada método. ¿Desde qué $n$ la información mutua deja de ser la peor?
-3. **Ceros.** Reduce la profundidad de secuenciación a 500–1000 lecturas para que aparezcan ceros. ¿Cómo cambia el resultado con pseudoconteos 0.5 frente a 1?
-4. **Co-padres.** Calcula $A^\top A$ y clasifica las aristas "a dos pasos" de glasso en dos tipos: entre co-padres (ambos afectan a una misma especie) y cadenas ($i \to k \to j$). ¿Cuál domina?
-5. **Diseño dinámico.** Repite la inferencia gLV con una sola réplica, sin perturbaciones, y con $\Delta t = 1$. ¿Qué factor de diseño importa más?
-6. **Visualización.** Agrega a `vis_comparacion()` un `selectedBy` por estado y un *tooltip* con el valor real de $a_{ij}$ en las aristas verdaderas.
+1.  **Fuerza de las interacciones.** Repite el capítulo con `simular_A(p, fuerza = 0.7)`. ¿Empeora más Spearman o glasso? Relaciónalo con la magnitud de los efectos indirectos en $A^{-1}$ (serie de Neumann: $-A^{-1} = I + N + N^2 + \dots$ si $A = -(I - N)$).
+2.  **Tamaño de muestra.** Varía $n$ entre 50 y 500 y grafica el AUPR de cada método. ¿Desde qué $n$ la información mutua deja de ser la peor?
+3.  **Ceros.** Reduce la profundidad de secuenciación a 500–1000 lecturas para que aparezcan ceros. ¿Cómo cambia el resultado con pseudoconteos 0.5 frente a 1?
+4.  **Co-padres.** Calcula $A^\top A$ y clasifica las aristas "a dos pasos" de glasso en dos tipos: entre co-padres (ambos afectan a una misma especie) y cadenas ($i \to k \to j$). ¿Cuál domina?
+5.  **Diseño dinámico.** Repite la inferencia gLV con una sola réplica, sin perturbaciones, y con $\Delta t = 1$. ¿Qué factor de diseño importa más?
+6.  **Visualización.** Agrega a `vis_comparacion()` un `selectedBy` por estado y un *tooltip* con el valor real de $a_{ij}$ en las aristas verdaderas.
 
 # Referencias {#sec-referencias}
 
