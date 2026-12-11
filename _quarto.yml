@@ -30,6 +30,7 @@ book:
     - 08-Visnetworks.qmd
     - 09-tutorial_igraph_cytoscape_gephi.qmd
     - 10-tutorial_inferencia_redes.qmd
+    - 11_practica_inferencia_glv.qmd
     - 99-ejercicios-integradores.qmd
     - references.qmd
 
